@@ -1,0 +1,5 @@
+description: "Concrete asynchronous sequence transformations that preserve caller isolation."
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: molecules
