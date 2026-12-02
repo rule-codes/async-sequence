@@ -15,8 +15,7 @@ let package = Package(
         .library(name: "Async Sequence", targets: ["Async Sequence"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main"),
-        .package(url: "https://github.com/rule-codes/async-stream", branch: "main"),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock"]),
     ],
     targets: [
         .target(
@@ -30,7 +29,7 @@ let package = Package(
             name: "Async Sequence Tests",
             dependencies: [
                 .product(name: "Async", package: "async"),
-                .product(name: "Async Stream", package: "async-stream"),
+                .product(name: "Async Stream", package: "async"),
                 .target(name: "Async Sequence"),
             ],
             path: "Tests/Async Sequence Tests"
