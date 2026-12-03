@@ -2,9 +2,9 @@ import Async
 import Async_Sequence
 import Testing
 
-enum `Async.FlatMap Tests` {}
+enum `Async.Sequence.FlatMap Tests` {}
 
-extension `Async.FlatMap Tests` {
+extension `Async.Sequence.FlatMap Tests` {
     @Suite
     struct `Async flat maps preserve segment order and caller isolation` {
 
@@ -90,11 +90,11 @@ extension `Async.FlatMap Tests` {
         }
 
         @Test
-        func `Sync closure returns concrete Async.FlatMap type`() async {
+        func `Sync closure returns concrete Async.Sequence.FlatMap type`() async {
             let source = Produce([1, 2, 3])
             let flat = source.flatMap { Produce([$0]) }
 
-            #expect(type(of: flat) == Async.FlatMap<Produce<Int>, Produce<Int>>.self)
+            #expect(type(of: flat) == Async.Sequence.FlatMap<Produce<Int>, Produce<Int>>.self)
         }
 
     }

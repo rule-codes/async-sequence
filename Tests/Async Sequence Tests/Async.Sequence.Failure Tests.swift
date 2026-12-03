@@ -9,7 +9,7 @@ extension `Async.Sequence.Failure Tests` {
         @Test
         func `Map ends iteration when the upstream sequence fails`() async {
             let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let mapped: Async.Map<FailingSequence, Int> = source.map { $0 * 10 }
+            let mapped: Async.Sequence.Map<FailingSequence, Int> = source.map { $0 * 10 }
             var values: [Int] = []
 
             for await value in mapped {
@@ -22,7 +22,7 @@ extension `Async.Sequence.Failure Tests` {
         @Test
         func `Filter ends iteration when the upstream sequence fails`() async {
             let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let filtered: Async.Filter<FailingSequence> = source.filter { $0 > 0 }
+            let filtered: Async.Sequence.Filter<FailingSequence> = source.filter { $0 > 0 }
             var values: [Int] = []
 
             for await value in filtered {
@@ -35,7 +35,7 @@ extension `Async.Sequence.Failure Tests` {
         @Test
         func `CompactMap ends iteration when the upstream sequence fails`() async {
             let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let mapped: Async.CompactMap<FailingSequence, String> = source.compactMap {
+            let mapped: Async.Sequence.CompactMap<FailingSequence, String> = source.compactMap {
                 String($0)
             }
             var values: [String] = []
@@ -50,7 +50,7 @@ extension `Async.Sequence.Failure Tests` {
         @Test
         func `FlatMap ends iteration when its outer sequence fails`() async {
             let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let mapped: Async.FlatMap<FailingSequence, Produce<Int>> = source.flatMap {
+            let mapped: Async.Sequence.FlatMap<FailingSequence, Produce<Int>> = source.flatMap {
                 Produce([$0 * 10, $0 * 10 + 1])
             }
             var values: [Int] = []
@@ -65,7 +65,7 @@ extension `Async.Sequence.Failure Tests` {
         @Test
         func `FlatMap skips the rest of a failing inner sequence and continues with the next segment`() async {
             let source = Produce([1, 2])
-            let mapped: Async.FlatMap<Produce<Int>, FailingSequence> = source.flatMap {
+            let mapped: Async.Sequence.FlatMap<Produce<Int>, FailingSequence> = source.flatMap {
                 FailingSequence(steps: [.value($0 * 10), .failure, .value($0 * 10 + 1)])
             }
             var values: [Int] = []

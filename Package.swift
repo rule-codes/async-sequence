@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "Async Sequence", targets: ["Async Sequence"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock"]),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock"])
     ],
     targets: [
         .target(

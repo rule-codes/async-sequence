@@ -2,9 +2,9 @@ import Async
 import Async_Sequence
 import Testing
 
-enum `Async.CompactMap Tests` {}
+enum `Async.Sequence.CompactMap Tests` {}
 
-extension `Async.CompactMap Tests` {
+extension `Async.Sequence.CompactMap Tests` {
     @Suite
     struct `Async compact maps preserve transformed values and caller isolation` {
 
@@ -82,11 +82,11 @@ extension `Async.CompactMap Tests` {
         }
 
         @Test
-        func `Sync closure returns concrete Async.CompactMap type`() async {
+        func `Sync closure returns concrete Async.Sequence.CompactMap type`() async {
             let source = Produce(["1", "two", "3"])
             let compacted = source.compactMap { Int($0) }
 
-            #expect(type(of: compacted) == Async.CompactMap<Produce<String>, Int>.self)
+            #expect(type(of: compacted) == Async.Sequence.CompactMap<Produce<String>, Int>.self)
         }
 
     }

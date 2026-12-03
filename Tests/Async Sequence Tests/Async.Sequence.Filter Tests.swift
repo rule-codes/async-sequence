@@ -2,9 +2,9 @@ import Async
 import Async_Sequence
 import Testing
 
-enum `Async.Filter Tests` {}
+enum `Async.Sequence.Filter Tests` {}
 
-extension `Async.Filter Tests` {
+extension `Async.Sequence.Filter Tests` {
     @Suite
     struct `Async filters preserve matching values and caller isolation` {
 
@@ -79,11 +79,11 @@ extension `Async.Filter Tests` {
         }
 
         @Test
-        func `Sync closure returns concrete Async.Filter type`() async {
+        func `Sync closure returns concrete Async.Sequence.Filter type`() async {
             let source = Produce([1, 2, 3])
             let filtered = source.filter { $0 > 1 }
 
-            #expect(type(of: filtered) == Async.Filter<Produce<Int>>.self)
+            #expect(type(of: filtered) == Async.Sequence.Filter<Produce<Int>>.self)
         }
 
     }

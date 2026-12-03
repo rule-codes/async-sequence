@@ -2,9 +2,9 @@ import Async
 import Async_Sequence
 import Testing
 
-enum `Async.Map Tests` {}
+enum `Async.Sequence.Map Tests` {}
 
-extension `Async.Map Tests` {
+extension `Async.Sequence.Map Tests` {
     @Suite
     struct `Async maps transform values while preserving caller isolation` {
 
@@ -68,11 +68,11 @@ extension `Async.Map Tests` {
         }
 
         @Test
-        func `Sync closure returns concrete Async.Map type`() async {
+        func `Sync closure returns concrete Async.Sequence.Map type`() async {
             let source = Produce([1, 2, 3])
             let mapped = source.map { $0 * 2 }
 
-            #expect(type(of: mapped) == Async.Map<Produce<Int>, Int>.self)
+            #expect(type(of: mapped) == Async.Sequence.Map<Produce<Int>, Int>.self)
         }
 
     }
