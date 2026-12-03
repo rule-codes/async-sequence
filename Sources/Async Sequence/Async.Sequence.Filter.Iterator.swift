@@ -30,8 +30,7 @@ extension Async.Sequence.Filter {
 extension Async.Sequence.Filter.Iterator: AsyncIteratorProtocol {
     @inlinable
     public mutating func next(
-        // swift-linter:disable:next existential parameter
-        // REASON: AsyncIteratorProtocol's `next(isolation:)` takes the caller's actor as `isolated (any Actor)?`; this is how the closures run in the caller's isolation.
+        // WHY: AsyncIteratorProtocol's `next(isolation:)` takes the caller's actor as `isolated (any Actor)?`; this is how the closures run in the caller's isolation.
         // swiftlint:disable:next no_any_protocol_existential
         isolation actor: isolated (any Actor)? = #isolation
     ) async -> Base.Element? {
