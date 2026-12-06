@@ -31,7 +31,6 @@ extension Async.Sequence.Filter.Iterator: AsyncIteratorProtocol {
     @inlinable
     public mutating func next(
         // WHY: AsyncIteratorProtocol's `next(isolation:)` takes the caller's actor as `isolated (any Actor)?`; this is how the closures run in the caller's isolation.
-        // swiftlint:disable:next no_any_protocol_existential
         isolation actor: isolated (any Actor)? = #isolation
     ) async -> Base.Element? {
         guard !finished else { return nil }
