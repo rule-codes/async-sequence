@@ -2,4 +2,4 @@ description: "Concrete asynchronous sequence transformations that preserve calle
 homepage: "https://rule.codes"
 readme:
   family: E
-layer: atoms
+class: atom
