@@ -7,15 +7,12 @@ extension Async.Sequence.FlatMap {
         @usableFromInline
         var baseIterator: Base.AsyncIterator
 
-        /// Set once `next` has returned `nil`, so every later call returns `nil`
-        /// without pulling from the base again.
         @usableFromInline
         var finished: Bool
 
         @usableFromInline
         let transform: Async.Sequence.Transform<Base.Element, Segment>
 
-        /// The segment being read, until it ends or throws.
         @usableFromInline
         var currentIterator: Segment.AsyncIterator?
 
@@ -35,7 +32,6 @@ extension Async.Sequence.FlatMap {
 extension Async.Sequence.FlatMap.Iterator: AsyncIteratorProtocol {
     @inlinable
     public mutating func next(
-        // WHY: AsyncIteratorProtocol's `next(isolation:)` takes the caller's actor as `isolated (any Actor)?`; this is how the closures run in the caller's isolation.
         isolation actor: isolated (any Actor)? = #isolation
     ) async -> Segment.Element? {
         guard !finished else { return nil }

@@ -7,8 +7,6 @@ extension Async.Sequence.CompactMap {
         @usableFromInline
         var baseIterator: Base.AsyncIterator
 
-        /// Set once `next` has returned `nil`, so every later call returns `nil`
-        /// without pulling from the base again.
         @usableFromInline
         var finished: Bool
 
@@ -30,7 +28,6 @@ extension Async.Sequence.CompactMap {
 extension Async.Sequence.CompactMap.Iterator: AsyncIteratorProtocol {
     @inlinable
     public mutating func next(
-        // WHY: AsyncIteratorProtocol's `next(isolation:)` takes the caller's actor as `isolated (any Actor)?`; this is how the closures run in the caller's isolation.
         isolation actor: isolated (any Actor)? = #isolation
     ) async -> Output? {
         guard !finished else { return nil }

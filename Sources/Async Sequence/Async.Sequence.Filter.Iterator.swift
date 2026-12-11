@@ -7,8 +7,6 @@ extension Async.Sequence.Filter {
         @usableFromInline
         var baseIterator: Base.AsyncIterator
 
-        /// Set once `next` has returned `nil`, so every later call returns `nil`
-        /// without pulling from the base again.
         @usableFromInline
         var finished: Bool
 
@@ -30,7 +28,6 @@ extension Async.Sequence.Filter {
 extension Async.Sequence.Filter.Iterator: AsyncIteratorProtocol {
     @inlinable
     public mutating func next(
-        // WHY: AsyncIteratorProtocol's `next(isolation:)` takes the caller's actor as `isolated (any Actor)?`; this is how the closures run in the caller's isolation.
         isolation actor: isolated (any Actor)? = #isolation
     ) async -> Base.Element? {
         guard !finished else { return nil }
