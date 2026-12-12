@@ -6,10 +6,10 @@ extension Async.Sequence {
         let base: Base
 
         @usableFromInline
-        let predicate: Async.Sequence.Transform<Base.Element, Bool>
+        let predicate: Async.Sequence.Predicate<Base.Element>
 
         @usableFromInline
-        init(base: Base, predicate: Async.Sequence.Transform<Base.Element, Bool>) {
+        init(base: Base, predicate: Async.Sequence.Predicate<Base.Element>) {
             self.base = base
             self.predicate = predicate
         }

@@ -11,12 +11,12 @@ extension Async.Sequence.Filter {
         var finished: Bool
 
         @usableFromInline
-        let predicate: Async.Sequence.Transform<Base.Element, Bool>
+        let predicate: Async.Sequence.Predicate<Base.Element>
 
         @usableFromInline
         init(
             baseIterator: Base.AsyncIterator,
-            predicate: Async.Sequence.Transform<Base.Element, Bool>
+            predicate: Async.Sequence.Predicate<Base.Element>
         ) {
             self.baseIterator = baseIterator
             self.finished = false
