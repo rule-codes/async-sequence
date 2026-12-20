@@ -5,7 +5,7 @@ import Testing
 enum `Async.Sequence.Filter Tests` {}
 
 extension `Async.Sequence.Filter Tests` {
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async filters preserve matching values and caller isolation` {
 
         @Test

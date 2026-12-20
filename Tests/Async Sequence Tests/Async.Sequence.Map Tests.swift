@@ -5,7 +5,7 @@ import Testing
 enum `Async.Sequence.Map Tests` {}
 
 extension `Async.Sequence.Map Tests` {
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async maps transform values while preserving caller isolation` {
 
         @Test

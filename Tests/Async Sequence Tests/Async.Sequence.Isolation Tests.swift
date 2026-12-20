@@ -15,7 +15,7 @@ import Testing
 enum `Async.Sequence.Isolation Tests` {}
 
 extension `Async.Sequence.Isolation Tests` {
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async sequence operators preserve concrete types and caller isolation` {
 
         @Test

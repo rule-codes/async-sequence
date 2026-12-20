@@ -5,7 +5,7 @@ import Testing
 enum `Async.Sequence.CompactMap Tests` {}
 
 extension `Async.Sequence.CompactMap Tests` {
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async compact maps preserve transformed values and caller isolation` {
 
         @Test

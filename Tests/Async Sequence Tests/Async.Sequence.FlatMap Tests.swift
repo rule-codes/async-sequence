@@ -5,7 +5,7 @@ import Testing
 enum `Async.Sequence.FlatMap Tests` {}
 
 extension `Async.Sequence.FlatMap Tests` {
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async flat maps preserve segment order and caller isolation` {
 
         @Test

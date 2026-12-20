@@ -4,7 +4,7 @@ import Testing
 enum `Async.Sequence.Failure Tests` {}
 
 extension `Async.Sequence.Failure Tests` {
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async sequence operators preserve their nonthrowing failure behavior` {
         @Test
         func `Map ends iteration when the upstream sequence fails`() async {
@@ -78,7 +78,7 @@ extension `Async.Sequence.Failure Tests` {
         }
     }
 
-    @Suite
+    @Suite(.timeLimit(.minutes(1)))
     struct `Async sequence operators stay finished after a swallowed failure` {
         @Test
         func `Map returns nil on every call after the upstream sequence fails`() async {
