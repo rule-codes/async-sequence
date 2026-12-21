@@ -265,10 +265,10 @@ extension `Async.Sequence.Isolation Tests` {
         func `Stdlib AsyncMapSequence does not preserve caller isolation`() async {
             let mainThreadID = currentThreadID()
             let source = Produce([1, 2, 3])
-            let allOnMain = Mutex(true)
+            let allOnMain = Atomic<Bool>(true)
 
             let mapped: AsyncMapSequence<Produce<Int>, Int> = source.map { value -> Int in
-                if currentThreadID() != mainThreadID { allOnMain.withLock { $0 = false } }
+                if currentThreadID() != mainThreadID { allOnMain.store(false, ordering: .sequentiallyConsistent) }
                 return value * 2
             }
 
@@ -278,8 +278,7 @@ extension `Async.Sequence.Isolation Tests` {
             }
 
             #expect(results == [2, 4, 6])
-            #expect(
-                !allOnMain.withLock { $0 },
+            #expect(allOnMain.load(ordering: .sequentiallyConsistent) == false,
                 "stdlib map closure should NOT run on MainActor — this is the bug we fix"
             )
         }
