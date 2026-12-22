@@ -278,7 +278,8 @@ extension `Async.Sequence.Isolation Tests` {
             }
 
             #expect(results == [2, 4, 6])
-            #expect(allOnMain.load(ordering: .sequentiallyConsistent) == false,
+            #expect(
+                allOnMain.load(ordering: .sequentiallyConsistent) == false,
                 "stdlib map closure should NOT run on MainActor — this is the bug we fix"
             )
         }
