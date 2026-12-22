@@ -8,6 +8,8 @@ extension `Async.Sequence.CompactMap Tests` {
     @Suite(.timeLimit(.minutes(1)))
     struct `Async compact maps preserve transformed values and caller isolation` {
 
+        private static func number(in text: String) async -> Int? { Int(text) }
+
         @Test
         func `Transforms and discards nil`() async {
             let source = Produce(["1", "two", "3", "four", "5"])
@@ -20,6 +22,20 @@ extension `Async.Sequence.CompactMap Tests` {
             }
 
             #expect(results == [1, 3, 5])
+        }
+
+        @Test
+        func `A closure that awaits transforms and discards nil`() async {
+            let compacted: Async.Sequence.CompactMap<Produce<String>, Int> = Produce(["1", "two", "3"]).compactMap { (text: String) async -> Int? in
+                await Self.number(in: text)
+            }
+
+            var results: [Int] = []
+            for await value in compacted {
+                results.append(value)
+            }
+
+            #expect(results == [1, 3])
         }
 
         @Test

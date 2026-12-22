@@ -8,6 +8,8 @@ extension `Async.Sequence.FlatMap Tests` {
     @Suite(.timeLimit(.minutes(1)))
     struct `Async flat maps preserve segment order and caller isolation` {
 
+        private static func pair(of value: Int) async -> Produce<Int> { Produce([value, value * 10]) }
+
         @Test
         func `Flat mapping flattens its inner sequences`() async {
             let source = Produce([1, 2, 3])
@@ -22,6 +24,20 @@ extension `Async.Sequence.FlatMap Tests` {
             }
 
             #expect(results == [1, 10, 2, 20, 3, 30])
+        }
+
+        @Test
+        func `A closure that awaits flattens its inner sequences in order`() async {
+            let flat: Async.Sequence.FlatMap<Produce<Int>, Produce<Int>> = Produce([1, 2]).flatMap { (value: Int) async -> Produce<Int> in
+                await Self.pair(of: value)
+            }
+
+            var results: [Int] = []
+            for await value in flat {
+                results.append(value)
+            }
+
+            #expect(results == [1, 10, 2, 20])
         }
 
         @Test
