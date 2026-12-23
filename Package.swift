@@ -15,17 +15,23 @@ let package = Package(
         .library(name: "Async Sequence", targets: ["Async Sequence"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock"]),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock", "Deque", "Dictionary"]),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
     ],
     targets: [
         .target(
             name: "Async Sequence",
             dependencies: [
                 .product(name: "Async", package: "async"),
+                .product(name: "Async Broadcast", package: "async"),
+                .product(name: "Async Channel", package: "async"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Either", package: "either"),
+                .product(name: "Lock", package: "lock"),
+                .product(name: "Ownership", package: "ownership"),
             ],
             path: "Sources/Async Sequence"
         ),
@@ -33,9 +39,11 @@ let package = Package(
             name: "Async Sequence Tests",
             dependencies: [
                 .product(name: "Async", package: "async"),
+                .product(name: "Async Broadcast", package: "async"),
                 .product(name: "Async Stream", package: "async"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Either", package: "either"),
+                .product(name: "Ownership", package: "ownership"),
                 .target(name: "Async Sequence"),
             ],
             path: "Tests/Async Sequence Tests"

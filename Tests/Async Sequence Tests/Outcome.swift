@@ -7,7 +7,14 @@ struct Outcome<Element, Failure: Swift.Error> {
         _ source: Source,
         cancellingAfter limit: Int? = nil
     ) async where Source.Element == Element, Source.Failure == Failure {
-        var iterator = source.makeAsyncIterator()
+        await self.init(reading: source.makeAsyncIterator(), cancellingAfter: limit)
+    }
+
+    init<Source: AsyncIteratorProtocol>(
+        reading source: Source,
+        cancellingAfter limit: Int? = nil
+    ) async where Source.Element == Element, Source.Failure == Failure {
+        var iterator = source
         var ended = false
         while !ended {
             if values.count == limit { unsafe withUnsafeCurrentTask { task in unsafe task?.cancel() } }
@@ -31,3 +38,5 @@ struct Outcome<Element, Failure: Swift.Error> {
         }
     }
 }
+
+extension Outcome: Sendable where Element: Sendable {}
