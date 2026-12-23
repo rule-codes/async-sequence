@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "Async Sequence", targets: ["Async Sequence"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock", "Deque", "Dictionary"]),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock", "Deque", "Dictionary", "Semaphore"]),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
@@ -28,6 +28,8 @@ let package = Package(
                 .product(name: "Async", package: "async"),
                 .product(name: "Async Broadcast", package: "async"),
                 .product(name: "Async Channel", package: "async"),
+                .product(name: "Async Publication", package: "async"),
+                .product(name: "Async Semaphore", package: "async"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Either", package: "either"),
                 .product(name: "Lock", package: "lock"),
