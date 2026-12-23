@@ -41,13 +41,15 @@ struct `Async.Sequence.Switch Tests` {
     }
 
     @Test
-    func `Many switches in a row leave none of the sequences running`() async {
-        let segments = (0..<200).map { _ in Driven<Int>(.value(1)) }
-        let last = Driven<Int>(.value(7), .end)
-        let outcome = await Outcome<Int, Fault>(
-            Produce(segments + [last]).source().switched()
-        )
-        #expect(outcome.values.last == 7 && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(segments.allSatisfy { $0.control.running == 0 } && last.control.running == 0)
+    func `Many switches in a row leave none of the sequences running, and none of their cancellations comes out`() async {
+        for _ in 0..<50 {
+            let segments = (0..<200).map { _ in Driven<Int>(.value(1)) }
+            let last = Driven<Int>(.value(7), .end)
+            let outcome = await Outcome<Int, Fault>(
+                Produce(segments + [last]).source().switched()
+            )
+            #expect(outcome.values.last == 7 && outcome.failures.isEmpty && outcome.late == 0)
+            #expect(segments.allSatisfy { $0.control.running == 0 } && last.control.running == 0)
+        }
     }
 }

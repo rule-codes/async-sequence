@@ -19,8 +19,8 @@
 
     extension Async.Sequence.Switch.Turn {
         func end() {
-            work.cancel()
             demand.shutdown()
+            work.cancel()
         }
 
         func settled() async -> Async.Sequence.Fault<Base.Failure>? {
