@@ -1,158 +1,113 @@
 import Async_Sequence
+import Either
 import Testing
 
 enum `Async.Sequence.Failure Tests` {}
 
 extension `Async.Sequence.Failure Tests` {
-    @Suite(.timeLimit(.minutes(1)))
-    struct `Async sequence operators preserve their nonthrowing failure behavior` {
-        @Test
-        func `Map ends iteration when the upstream sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let mapped: Async.Sequence.Map<FailingSequence, Int> = source.map { $0 * 10 }
-            var values: [Int] = []
+    enum Refusal: Swift.Error, Equatable {
+        case refused
+    }
 
-            for await value in mapped {
-                values.append(value)
-            }
+    typealias Fault = Steps<Int>.Fault
 
-            #expect(values == [10])
-        }
+    fileprivate static func half(_ value: Int) throws(Refusal) -> Int {
+        guard value % 2 == 0 else { throw .refused }
+        return value / 2
+    }
 
-        @Test
-        func `Filter ends iteration when the upstream sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let filtered: Async.Sequence.Filter<FailingSequence> = source.filter { $0 > 0 }
-            var values: [Int] = []
+    fileprivate static func later(_ value: Int) async throws(Refusal) -> Int {
+        return try half(value)
+    }
 
-            for await value in filtered {
-                values.append(value)
-            }
+    fileprivate static func segment(_ value: Int) throws(Refusal) -> Steps<Int> {
+        Steps([try half(value)])
+    }
 
-            #expect(values == [1])
-        }
-
-        @Test
-        func `CompactMap ends iteration when the upstream sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let mapped: Async.Sequence.CompactMap<FailingSequence, String> = source.compactMap {
-                String($0)
-            }
-            var values: [String] = []
-
-            for await value in mapped {
-                values.append(value)
-            }
-
-            #expect(values == ["1"])
-        }
-
-        @Test
-        func `FlatMap ends iteration when its outer sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            let mapped: Async.Sequence.FlatMap<FailingSequence, Produce<Int>> = source.flatMap {
-                Produce([$0 * 10, $0 * 10 + 1])
-            }
-            var values: [Int] = []
-
-            for await value in mapped {
-                values.append(value)
-            }
-
-            #expect(values == [10, 11])
-        }
-
-        @Test
-        func `FlatMap skips the rest of a failing inner sequence and continues with the next segment`() async {
-            let source = Produce([1, 2])
-            let mapped: Async.Sequence.FlatMap<Produce<Int>, FailingSequence> = source.flatMap {
-                FailingSequence(steps: [.value($0 * 10), .failure, .value($0 * 10 + 1)])
-            }
-            var values: [Int] = []
-
-            for await value in mapped {
-                values.append(value)
-            }
-
-            #expect(values == [10, 20])
-        }
+    fileprivate static func pair(_ value: Int) throws(Refusal) -> Produce<Int> {
+        Produce([try half(value), value])
     }
 
     @Suite(.timeLimit(.minutes(1)))
-    struct `Async sequence operators stay finished after a swallowed failure` {
+    struct `A closure's error is in the failure type and ends the sequence` {
         @Test
-        func `Map returns nil on every call after the upstream sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            var iterator = source.map { $0 * 10 }.makeAsyncIterator()
-
-            #expect(await iterator.next() == 10)
-            #expect(await iterator.next() == nil)
-            #expect(await iterator.next() == nil)
-        }
-
-        @Test
-        func `Filter returns nil on every call after the upstream sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            var iterator = source.filter { $0 > 0 }.makeAsyncIterator()
-
-            #expect(await iterator.next() == 1)
-            #expect(await iterator.next() == nil)
-            #expect(await iterator.next() == nil)
+        func `Over a source that cannot fail it is the closure's own error`() async {
+            let source = Produce([2, 4, 5, 6])
+            let mapped = await Outcome<Int, Refusal>(source.map(half))
+            #expect(mapped.values == [1, 2] && mapped.failures == [.refused] && mapped.late == 0)
+            let awaited = await Outcome<Int, Refusal>(source.map(later))
+            #expect(awaited.values == [1, 2] && awaited.failures == [.refused] && awaited.late == 0)
+            let filtered = await Outcome<Int, Refusal>(source.filter { value throws(Refusal) in try half(value) > 1 })
+            #expect(filtered.values == [4] && filtered.failures == [.refused] && filtered.late == 0)
+            let compacted = await Outcome<Int, Refusal>(
+                source.compactMap { value throws(Refusal) -> Int? in try half(value) > 1 ? value : nil }
+            )
+            #expect(compacted.values == [4] && compacted.failures == [.refused] && compacted.late == 0)
+            let flat = await Outcome<Int, Refusal>(source.flatMap(pair))
+            #expect(flat.values == [1, 2, 2, 4] && flat.failures == [.refused] && flat.late == 0)
         }
 
         @Test
-        func `CompactMap returns nil on every call after the upstream sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            var iterator = source.compactMap { String($0) }.makeAsyncIterator()
-
-            #expect(await iterator.next() == "1")
-            #expect(await iterator.next() == nil)
-            #expect(await iterator.next() == nil)
+        func `Over a source with another error it is either of the two`() async {
+            let closure = await Outcome<Int, Either<Fault, Refusal>>(Steps([2, 5, 6]).map(half))
+            #expect(closure.values == [1] && closure.failures == [.right(.refused)] && closure.late == 0)
+            let source = await Outcome<Int, Either<Fault, Refusal>>(Steps([2, 5, 6], failing: 1).map(later))
+            #expect(source.values == [1] && source.failures == [.left(.upstream)] && source.late == 0)
+            let filtered = await Outcome<Int, Either<Fault, Refusal>>(
+                Steps([2, 5, 6]).filter { value throws(Refusal) in try half(value) > 0 }
+            )
+            #expect(filtered.values == [2] && filtered.failures == [.right(.refused)] && filtered.late == 0)
+            let compacted = await Outcome<Int, Either<Fault, Refusal>>(
+                Steps([2, 5, 6]).compactMap { value throws(Refusal) -> Int? in try half(value) }
+            )
+            #expect(compacted.values == [1] && compacted.failures == [.right(.refused)] && compacted.late == 0)
         }
 
         @Test
-        func `FlatMap returns nil on every call after its outer sequence fails`() async {
-            let source = FailingSequence(steps: [.value(1), .failure, .value(3)])
-            var iterator = source.flatMap { Produce([$0 * 10]) }.makeAsyncIterator()
-
-            #expect(await iterator.next() == 10)
-            #expect(await iterator.next() == nil)
-            #expect(await iterator.next() == nil)
+        func `A closure that cannot fail keeps the source's own error, also over a source written in place`() async {
+            let mapped = Steps([2, 5], failing: 1).map { $0 * 2 }
+            #expect(type(of: mapped) == Async.Sequence.Map<Steps<Int>, Int>.self)
+            let outcome = await Outcome<Int, Fault>(mapped)
+            #expect(outcome.values == [4] && outcome.failures == [.upstream] && outcome.late == 0)
+            let flat = Steps([2, 5]).flatMap { Steps([$0]) }
+            #expect(type(of: flat) == Async.Sequence.Join<Async.Sequence.Map<Steps<Int>, Steps<Int>>>.self)
         }
-    }
-}
 
-private struct FailingSequence: AsyncSequence {
-    typealias Element = Int
-
-    enum Error: Swift::Error {
-        case upstream
-    }
-
-    enum Step {
-        case value(Int)
-        case failure
-    }
-
-    let steps: [Step]
-
-    struct Iterator: AsyncIteratorProtocol {
-        var steps: IndexingIterator<[Step]>
-
-        mutating func next(
-            isolation actor: isolated (any Actor)? = #isolation
-        ) async throws(Error) -> Int? {
-            switch steps.next() {
-            case .some(.value(let value)): return value
-            case .some(.failure): throw .upstream
-            case nil: return nil
-            }
+        @Test
+        func `flatMap tells the errors of base, closure and segment apart`() async {
+            typealias Three = Either<Either<Fault, Refusal>, Fault>
+            let base = await Outcome<Int, Three>(Steps([2, 4], failing: 1).flatMap(segment))
+            #expect(base.values == [1] && base.failures == [.left(.left(.upstream))] && base.late == 0)
+            let closure = await Outcome<Int, Three>(Steps([2, 5]).flatMap(segment))
+            #expect(closure.values == [1] && closure.failures == [.left(.right(.refused))] && closure.late == 0)
+            let inner = await Outcome<Int, Three>(
+                Steps([2, 4]).flatMap { value throws(Refusal) in Steps([try half(value)], failing: 0) }
+            )
+            #expect(inner.values == [] && inner.failures == [.right(.upstream)] && inner.late == 0)
         }
-    }
-}
 
-extension FailingSequence {
-    func makeAsyncIterator() -> Iterator {
-        Iterator(steps: steps.makeIterator())
+        @Test
+        func `A fold, a comparison and a boundary may throw the source's error`() async {
+            let scanned = await Outcome(
+                Steps([1, 2, 3]).scan(0) { sum, value throws(Fault) in
+                    if value == 3 { throw .upstream }
+                    return sum + value
+                }
+            )
+            #expect(scanned.values == [1, 3] && scanned.failures == [.upstream] && scanned.late == 0)
+            let chunked = await Outcome(
+                Steps([1, 2, 3]).chunked { _, value throws(Fault) in
+                    if value == 3 { throw .upstream }
+                    return false
+                }
+            )
+            #expect(chunked.values == [[1]] && chunked.failures == [.upstream] && chunked.late == 0)
+        }
+
+        @Test
+        func `A failure can be changed`() async {
+            let outcome = await Outcome<Int, Refusal>(Steps([1, 2], failing: 1).failure { _ in .refused })
+            #expect(outcome.values == [1] && outcome.failures == [.refused] && outcome.late == 0)
+        }
     }
 }

@@ -5,21 +5,14 @@ extension Async.Sequence.Map {
     // REASON: an operator's iterator is the AsyncIteratorProtocol half of the AsyncSequence it is nested in.
     public struct Iterator {
         @usableFromInline
-        var baseIterator: Base.AsyncIterator
+        var iterator: Base.AsyncIterator
 
         @usableFromInline
-        var finished: Bool
+        let transform: Async.Sequence.Transform<Base.Element, Output, Base.Failure>
 
         @usableFromInline
-        let transform: Async.Sequence.Transform<Base.Element, Output>
-
-        @usableFromInline
-        init(
-            baseIterator: Base.AsyncIterator,
-            transform: Async.Sequence.Transform<Base.Element, Output>
-        ) {
-            self.baseIterator = baseIterator
-            self.finished = false
+        init(iterator: Base.AsyncIterator, transform: Async.Sequence.Transform<Base.Element, Output, Base.Failure>) {
+            self.iterator = iterator
             self.transform = transform
         }
     }
@@ -29,22 +22,8 @@ extension Async.Sequence.Map.Iterator: AsyncIteratorProtocol {
     @inlinable
     public mutating func next(
         isolation actor: isolated (any Actor)? = #isolation
-    ) async -> Output? {
-        guard !finished else { return nil }
-        let element: Base.Element?
-        do throws(Base.Failure) {
-            element = try await baseIterator.next(isolation: actor)
-        } catch {
-            finished = true
-            return nil
-        }
-        guard let element else {
-            finished = true
-            return nil
-        }
-        switch transform {
-        case .sync(let f): return f(element)
-        case .async(let f): return await f(element)
-        }
+    ) async throws(Base.Failure) -> Output? {
+        guard let element = try await iterator.next(isolation: actor) else { return nil }
+        return try await transform(element)
     }
 }

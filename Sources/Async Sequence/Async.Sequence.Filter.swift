@@ -6,10 +6,10 @@ extension Async.Sequence {
         let base: Base
 
         @usableFromInline
-        let predicate: Async.Sequence.Predicate<Base.Element>
+        let predicate: Async.Sequence.Predicate<Base.Element, Base.Failure>
 
         @usableFromInline
-        init(base: Base, predicate: Async.Sequence.Predicate<Base.Element>) {
+        init(base: Base, predicate: Async.Sequence.Predicate<Base.Element, Base.Failure>) {
             self.base = base
             self.predicate = predicate
         }
@@ -20,7 +20,7 @@ extension Async.Sequence.Filter: AsyncSequence {
     public typealias Element = Base.Element
 
     @inlinable
-    public func makeAsyncIterator() -> Iterator {
-        Iterator(baseIterator: base.makeAsyncIterator(), predicate: predicate)
+    public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
+        Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator(), predicate: predicate))
     }
 }

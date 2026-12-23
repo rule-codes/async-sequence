@@ -1,0 +1,26 @@
+public import _Concurrency
+
+extension Async.Sequence {
+    public struct Join<Base: AsyncSequence>
+    where Base.Element: AsyncSequence, Base.Element.Failure == Base.Failure {
+        @usableFromInline
+        let base: Base
+
+        @usableFromInline
+        init(base: Base) {
+            self.base = base
+        }
+    }
+}
+
+extension Async.Sequence.Join: Sendable
+where Base: Sendable {}
+
+extension Async.Sequence.Join: AsyncSequence {
+    public typealias Element = Base.Element.Element
+
+    @inlinable
+    public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
+        Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator()))
+    }
+}

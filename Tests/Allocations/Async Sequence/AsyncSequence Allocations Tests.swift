@@ -52,11 +52,11 @@
         func `AsyncSequence compact maps`() {
             let base = Countdown(start: 3)
             Self.record("AsyncSequence.compactMap(_: (Element) -> Output?)", expected: 0) {
-                let compact: Async.Sequence.CompactMap<Countdown, Int> = base.compactMap { (value: Int) -> Int? in value > 1 ? value : nil }
+                let compact: Async.Sequence.Compact<Async.Sequence.Map<Countdown, Int?>, Int> = base.compactMap { (value: Int) -> Int? in value > 1 ? value : nil }
                 Benchmark.consume(compact)
             }
             Self.record("AsyncSequence.compactMap(_: (Element) async -> Output?)", expected: 0) {
-                let compact: Async.Sequence.CompactMap<Countdown, Int> = base.compactMap { (value: Int) async -> Int? in value > 1 ? value : nil }
+                let compact: Async.Sequence.Compact<Async.Sequence.Map<Countdown, Int?>, Int> = base.compactMap { (value: Int) async -> Int? in value > 1 ? value : nil }
                 Benchmark.consume(compact)
             }
         }
@@ -65,11 +65,11 @@
         func `AsyncSequence flat maps`() {
             let base = Countdown(start: 3)
             Self.record("AsyncSequence.flatMap(_: (Element) -> Segment)", expected: 0) {
-                let flat: Async.Sequence.FlatMap<Countdown, Countdown> = base.flatMap { (value: Int) in Countdown(start: value) }
+                let flat: Async.Sequence.Join<Async.Sequence.Map<Countdown, Countdown>> = base.flatMap { (value: Int) in Countdown(start: value) }
                 Benchmark.consume(flat)
             }
             Self.record("AsyncSequence.flatMap(_: (Element) async -> Segment)", expected: 0) {
-                let flat: Async.Sequence.FlatMap<Countdown, Countdown> = base.flatMap { (value: Int) async in Countdown(start: value) }
+                let flat: Async.Sequence.Join<Async.Sequence.Map<Countdown, Countdown>> = base.flatMap { (value: Int) async in Countdown(start: value) }
                 Benchmark.consume(flat)
             }
         }
@@ -79,14 +79,14 @@
             let base = Countdown(start: 3)
             let map: Async.Sequence.Map<Countdown, Int> = base.map { (value: Int) in value * 2 }
             let filter: Async.Sequence.Filter<Countdown> = base.filter { (value: Int) in value > 1 }
-            let compact: Async.Sequence.CompactMap<Countdown, Int> = base.compactMap { (value: Int) -> Int? in value > 1 ? value : nil }
-            let flat: Async.Sequence.FlatMap<Countdown, Countdown> = base.flatMap { (value: Int) in Countdown(start: value) }
+            let compact: Async.Sequence.Compact<Async.Sequence.Map<Countdown, Int?>, Int> = base.compactMap { (value: Int) -> Int? in value > 1 ? value : nil }
+            let flat: Async.Sequence.Join<Async.Sequence.Map<Countdown, Countdown>> = base.flatMap { (value: Int) in Countdown(start: value) }
             Self.record("Async.Sequence.Map.makeAsyncIterator()", expected: 0) { Benchmark.consume(map.makeAsyncIterator()) }
             Self.record("Async.Sequence.Filter.makeAsyncIterator()", expected: 0) { Benchmark.consume(filter.makeAsyncIterator()) }
-            Self.record("Async.Sequence.CompactMap.makeAsyncIterator()", expected: 0) {
+            Self.record("Async.Sequence.Compact.makeAsyncIterator()", expected: 0) {
                 Benchmark.consume(compact.makeAsyncIterator())
             }
-            Self.record("Async.Sequence.FlatMap.makeAsyncIterator()", expected: 0) { Benchmark.consume(flat.makeAsyncIterator()) }
+            Self.record("Async.Sequence.Join.makeAsyncIterator()", expected: 0) { Benchmark.consume(flat.makeAsyncIterator()) }
         }
 
         @Test(.timeLimit(.minutes(1)))
@@ -102,10 +102,10 @@
             await Self.record("Async.Sequence.Filter.Iterator.next(isolation:)", expected: 0) {
                 Benchmark.consume(await filter.next())
             }
-            await Self.record("Async.Sequence.CompactMap.Iterator.next(isolation:)", expected: 0) {
+            await Self.record("Async.Sequence.Compact.Iterator.next(isolation:)", expected: 0) {
                 Benchmark.consume(await compact.next())
             }
-            await Self.record("Async.Sequence.FlatMap.Iterator.next(isolation:)", expected: 0) {
+            await Self.record("Async.Sequence.Join.Iterator.next(isolation:)", expected: 0) {
                 Benchmark.consume(await flat.next())
             }
         }

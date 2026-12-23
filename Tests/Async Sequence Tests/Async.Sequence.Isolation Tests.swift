@@ -29,7 +29,7 @@ extension `Async.Sequence.Isolation Tests` {
                 .compactMap { $0 > 10 ? $0 : nil }
 
             #expect(
-                type(of: pipeline) == Async.Sequence.CompactMap<Async.Sequence.Map<Async.Sequence.Filter<Produce<Int>>, Int>, Int>.self
+                type(of: pipeline) == Async.Sequence.Compact<Async.Sequence.Map<Async.Sequence.Map<Async.Sequence.Filter<Produce<Int>>, Int>, Int?>, Int>.self
             )
 
             var results: [Int] = []
@@ -50,7 +50,7 @@ extension `Async.Sequence.Isolation Tests` {
                 .flatMap { Produce([$0, $0 + 1]) }
 
             #expect(
-                type(of: pipeline) == Async.Sequence.FlatMap<Async.Sequence.Map<Produce<Int>, Int>, Produce<Int>>.self
+                type(of: pipeline) == Async.Sequence.Join<Async.Sequence.Map<Async.Sequence.Map<Produce<Int>, Int>, Produce<Int>>>.self
             )
 
             var results: [Int] = []

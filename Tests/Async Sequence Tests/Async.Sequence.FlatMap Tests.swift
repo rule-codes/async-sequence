@@ -28,7 +28,7 @@ extension `Async.Sequence.FlatMap Tests` {
 
         @Test
         func `A closure that awaits flattens its inner sequences in order`() async {
-            let flat: Async.Sequence.FlatMap<Produce<Int>, Produce<Int>> = Produce([1, 2]).flatMap { (value: Int) async -> Produce<Int> in
+            let flat: Async.Sequence.Join<Async.Sequence.Map<Produce<Int>, Produce<Int>>> = Produce([1, 2]).flatMap { (value: Int) async -> Produce<Int> in
                 await Self.pair(of: value)
             }
 
@@ -106,11 +106,11 @@ extension `Async.Sequence.FlatMap Tests` {
         }
 
         @Test
-        func `Sync closure returns concrete Async.Sequence.FlatMap type`() async {
+        func `Sync closure joins a concrete map`() async {
             let source = Produce([1, 2, 3])
             let flat = source.flatMap { Produce([$0]) }
 
-            #expect(type(of: flat) == Async.Sequence.FlatMap<Produce<Int>, Produce<Int>>.self)
+            #expect(type(of: flat) == Async.Sequence.Join<Async.Sequence.Map<Produce<Int>, Produce<Int>>>.self)
         }
 
     }

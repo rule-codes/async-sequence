@@ -15,13 +15,17 @@ let package = Package(
         .library(name: "Async Sequence", targets: ["Async Sequence"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock"])
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Clock"]),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
     ],
     targets: [
         .target(
             name: "Async Sequence",
             dependencies: [
-                .product(name: "Async", package: "async")
+                .product(name: "Async", package: "async"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Either", package: "either"),
             ],
             path: "Sources/Async Sequence"
         ),
@@ -30,6 +34,8 @@ let package = Package(
             dependencies: [
                 .product(name: "Async", package: "async"),
                 .product(name: "Async Stream", package: "async"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Either", package: "either"),
                 .target(name: "Async Sequence"),
             ],
             path: "Tests/Async Sequence Tests"

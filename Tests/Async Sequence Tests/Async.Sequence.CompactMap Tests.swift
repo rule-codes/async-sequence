@@ -26,7 +26,7 @@ extension `Async.Sequence.CompactMap Tests` {
 
         @Test
         func `A closure that awaits transforms and discards nil`() async {
-            let compacted: Async.Sequence.CompactMap<Produce<String>, Int> = Produce(["1", "two", "3"]).compactMap { (text: String) async -> Int? in
+            let compacted: Async.Sequence.Compact<Async.Sequence.Map<Produce<String>, Int?>, Int> = Produce(["1", "two", "3"]).compactMap { (text: String) async -> Int? in
                 await Self.number(in: text)
             }
 
@@ -98,11 +98,11 @@ extension `Async.Sequence.CompactMap Tests` {
         }
 
         @Test
-        func `Sync closure returns concrete Async.Sequence.CompactMap type`() async {
+        func `Sync closure compacts a concrete map`() async {
             let source = Produce(["1", "two", "3"])
             let compacted = source.compactMap { Int($0) }
 
-            #expect(type(of: compacted) == Async.Sequence.CompactMap<Produce<String>, Int>.self)
+            #expect(type(of: compacted) == Async.Sequence.Compact<Async.Sequence.Map<Produce<String>, Int?>, Int>.self)
         }
 
     }
