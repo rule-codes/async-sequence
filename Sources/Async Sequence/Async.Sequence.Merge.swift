@@ -27,9 +27,9 @@
     extension Async.Sequence.Merge {
         func start() -> Async.Sequence.Feed<First.Element, First.Failure> {
             Async.Sequence.Feed { [first, second] outlet in
-                await Async.Sequence.Fault.first(of: [
-                    { await outlet.forward(first, at: Async.Semaphore(capacity: .one)) { $0 } },
-                    { await outlet.forward(second, at: Async.Semaphore(capacity: .one)) { $0 } },
+                await outlet.join([
+                    { outlet in await outlet.forward(first, at: Async.Semaphore(capacity: .one)) { $0 } },
+                    { outlet in await outlet.forward(second, at: Async.Semaphore(capacity: .one)) { $0 } },
                 ])
             }
         }

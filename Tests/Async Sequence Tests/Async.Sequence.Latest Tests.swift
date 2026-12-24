@@ -30,7 +30,8 @@ struct `Async.Sequence.Latest Tests` {
         let (base, other) = (Driven<Int>(.end), Driven<Int>(.value(1)))
         let outcome = await Outcome(base.latest(from: other))
         #expect(outcome.values.isEmpty && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(base.control.running == 0 && other.control.running == 0)
+        await base.control.idle()
+        await other.control.idle()
     }
 
     @Test
@@ -38,6 +39,7 @@ struct `Async.Sequence.Latest Tests` {
         let (base, other) = (Driven<Int>(.value(1)), Driven<Int>(.end))
         let outcome = await Outcome(base.latest(from: other))
         #expect(outcome.values.isEmpty && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(base.control.running == 0 && other.control.running == 0)
+        await base.control.idle()
+        await other.control.idle()
     }
 }

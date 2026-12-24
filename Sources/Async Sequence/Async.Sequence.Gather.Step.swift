@@ -2,10 +2,10 @@
 
     extension Async.Sequence.Gather {
         enum Step: Sendable {
-            case arrived(Async.Sequence.Signal<Arrival>?)
+            case arrived(Async.Sequence.Signal<Arrival, Never>?)
             case woken(isDue: Bool)
-            case ended(Async.Sequence.Fault<Base.Failure>?)
-            case silent(Async.Sequence.Fault<Base.Failure>?)
+            case ended(Base.Failure?)
+            case silent(Base.Failure?)
         }
     }
 

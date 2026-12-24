@@ -37,10 +37,9 @@
 
                 case .end(let demand):
                     if demand === newest.demand, newest.value != nil { continue }
-                    try await feed.end()
                     return nil
 
-                case nil: return nil
+                case .over, nil: return nil
                 }
             }
         }

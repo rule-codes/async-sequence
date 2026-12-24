@@ -24,7 +24,8 @@ struct `Async.Sequence.Zip Tests` {
         second.control.give(.end)
         let outcome = await reading.value
         #expect(outcome.values.elementsEqual([(1, "a"), (2, "b")], by: ==) && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(first.control.running == 0 && second.control.running == 0)
+        await first.control.stopped()
+        await second.control.stopped()
     }
 
     @Test
@@ -32,7 +33,9 @@ struct `Async.Sequence.Zip Tests` {
         let (first, second, third) = (Driven<Int>(.value(1)), Driven<String>(.value("a")), Driven<Bool>(.value(true), .end))
         let outcome = await Outcome(first.zipped(with: second, third))
         #expect(outcome.values.elementsEqual([(1, "a", true)], by: ==) && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(first.control.running == 0 && second.control.running == 0 && third.control.running == 0)
+        await first.control.idle()
+        await second.control.idle()
+        await third.control.idle()
     }
 
     @Test

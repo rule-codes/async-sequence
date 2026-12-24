@@ -7,7 +7,7 @@
     extension Async.Sequence {
         public struct Gather<Base: AsyncSequence & Sendable, Output: Sendable>: Sendable
         where Base.Element: Sendable {
-            let run: @Sendable (Outlet<Output>) async -> Fault<Base.Failure>?
+            let run: @Sendable (Outlet<Output, Base.Failure>) async -> Void
         }
     }
 

@@ -31,9 +31,9 @@
             _ arrival: Async.Publication<Other.Element>
         ) -> Async.Sequence.Feed<Base.Element, Base.Failure> {
             Async.Sequence.Feed { [base, other] outlet in
-                await Async.Sequence.Fault.first(of: [
-                    { await outlet.forward(base, at: Async.Semaphore(capacity: .one)) { $0 } },
-                    {
+                await outlet.join([
+                    { outlet in await outlet.forward(base, at: Async.Semaphore(capacity: .one)) { $0 } },
+                    { outlet in
                         await other.drain(at: demand) { element in
                             arrival.publish(element)
                             demand.signal()

@@ -42,12 +42,9 @@
                     for cell in repeat each cells {
                         if cell.demand === demand, cell.value == nil { isPossible = false }
                     }
-                    if !isPossible {
-                        try await feed.end()
-                        return nil
-                    }
+                    if !isPossible { return nil }
 
-                case nil: return nil
+                case .over, nil: return nil
                 }
             }
         }

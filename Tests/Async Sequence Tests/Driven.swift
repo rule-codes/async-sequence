@@ -3,9 +3,10 @@ import Async_Sequence_Operators
 import Synchronization
 
 struct Driven<Element: Sendable>: AsyncSequence, Sendable {
-    let control = Control()
+    let control: Control
 
-    init(_ steps: Step...) {
+    init(_ steps: Step..., isDeaf: Bool = false) {
+        control = Control(isDeaf: isDeaf)
         for step in steps { control.give(step) }
     }
 
@@ -41,6 +42,9 @@ struct Driven<Element: Sendable>: AsyncSequence, Sendable {
 
         // SAFETY: a test gives a step, and a cancellation takes the waiting pull out, both synchronously; the steps, the pull and the counts change together.
         let state = Mutex(State())
+        let isDeaf: Bool
+
+        init(isDeaf: Bool) { self.isDeaf = isDeaf }
     }
 }
 
@@ -96,6 +100,10 @@ extension Driven.Control {
         await until { $0.pulls > 0 && $0.running == 0 }
     }
 
+    func idle() async {
+        await until { $0.running == 0 }
+    }
+
     func give(_ step: Driven.Step) {
         let waiting = state.withLock { state -> CheckedContinuation<Driven.Step?, Never>? in
             defer { state.waiting = nil }
@@ -111,7 +119,7 @@ extension Driven.Control {
                 var now: Driven.Step??
                 change { state in
                     state.pulls += 1
-                    if Task.isCancelled {
+                    if Task.isCancelled, !isDeaf {
                         now = .some(nil)
                     } else if state.steps.isEmpty {
                         state.waiting = continuation
@@ -122,6 +130,7 @@ extension Driven.Control {
                 if let now { continuation.resume(returning: now) }
             }
         } onCancel: {
+            guard !isDeaf else { return }
             let waiting = state.withLock { state -> CheckedContinuation<Driven.Step?, Never>? in
                 defer { state.waiting = nil }
                 return state.waiting

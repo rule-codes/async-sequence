@@ -5,8 +5,8 @@
 
     @Suite
     struct `Async.Sequence.Gather Tests` {
-        let base = Driven<Int>()
-        let clock = Clock.Test()
+        var base = Driven<Int>()
+        let clock = Alarm()
 
         func give(_ value: Int) async {
             let pulls = max(base.control.pulls, 1)
@@ -32,9 +32,9 @@
             Task { await Outcome(output) }
         }
 
-        func rest() throws {
-            try clock.check()
-            #expect(base.control.running == 0)
+        func rest() async {
+            await base.control.stopped()
+            await clock.sleepers.idle()
         }
 
         @Test
@@ -52,7 +52,7 @@
             base.control.give(.end)
             let outcome = await reader.value
             #expect(outcome.values == [3, 4, 5] && outcome.failures.isEmpty && outcome.late == 0)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -61,7 +61,7 @@
             await aroundTheLimit()
             let outcome = await reader.value
             #expect(outcome.values == [1, 3, 4] && outcome.failures.isEmpty && outcome.late == 0)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -70,7 +70,7 @@
             await aroundTheLimit()
             let outcome = await reader.value
             #expect(outcome.values == [2, 3, 4] && outcome.failures.isEmpty && outcome.late == 0)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -79,7 +79,7 @@
             await aroundTheLimit()
             let outcome = await reader.value
             #expect(outcome.values == ["12", "3", "4"] && outcome.failures.isEmpty && outcome.late == 0)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -88,7 +88,7 @@
             await aroundTheLimit()
             let outcome = await reader.value
             #expect(outcome.values == [[1, 2], [3], [4]] && outcome.failures.isEmpty && outcome.late == 0)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -132,8 +132,8 @@
             base.control.give(.end)
             let outcome = await reader.value
             #expect(outcome.values == [[1, 2], [3, 4], [5], [6], [7]] && outcome.failures.isEmpty && outcome.late == 0)
-            #expect(signal.control.running == 0)
-            try rest()
+            await signal.control.stopped()
+            await rest()
         }
 
         @Test
@@ -151,31 +151,30 @@
             base.control.give(.end)
             let outcome = await reader.value
             #expect(outcome.values == [[1, 2], [3]] && outcome.failures.isEmpty && outcome.late == 0)
-            #expect(metronome.suspensions.isEmpty)
+            await metronome.sleepers.idle()
         }
 
         @Test(arguments: [false, true])
         func `An error comes out once, and the element still held does not`(isCancelled: Bool) async throws {
             func check<Output: Equatable & Sendable>(
-                _ operate: (Driven<Int>) -> Async.Sequence.Gather<Driven<Int>, Output>,
+                _ operate: (Self) -> Async.Sequence.Gather<Driven<Int>, Output>,
                 gives values: [Output]
             ) async throws {
                 let test = Self()
-                let reader = test.reading(operate(test.base))
+                let reader = test.reading(operate(test))
                 await test.give(1)
                 if isCancelled { reader.cancel() } else { test.base.control.give(.failure("source")) }
                 let outcome = await reader.value
-                #expect(outcome.failures == [isCancelled ? .cancelled : .failed("source")] && outcome.late == 0)
+                #expect(outcome.failures == (isCancelled ? [] : [.failed("source")]) && outcome.late == 0)
                 #expect(isCancelled || outcome.values == values)
-                try test.rest()
+                await test.rest()
             }
-            try await check({ $0.debounced(for: .seconds(2), clock: clock) }, gives: [])
-            try await check({ $0.throttled(for: .seconds(2), clock: clock, keeping: .first) }, gives: [1])
-            try await check({ $0.throttled(for: .seconds(2), clock: clock, keeping: .last) }, gives: [])
-            try await check({ $0.throttled(for: .seconds(2), clock: clock) { ($0 ?? 0) + $1 } }, gives: [])
-            try await check({ $0.chunked(for: .seconds(2), clock: clock) }, gives: [])
-            try await check({ $0.chunked(until: Driven<Int>()) }, gives: [])
-            try clock.check()
+            try await check({ $0.base.debounced(for: .seconds(2), clock: $0.clock) }, gives: [])
+            try await check({ $0.base.throttled(for: .seconds(2), clock: $0.clock, keeping: .first) }, gives: [1])
+            try await check({ $0.base.throttled(for: .seconds(2), clock: $0.clock, keeping: .last) }, gives: [])
+            try await check({ $0.base.throttled(for: .seconds(2), clock: $0.clock) { ($0 ?? 0) + $1 } }, gives: [])
+            try await check({ $0.base.chunked(for: .seconds(2), clock: $0.clock) }, gives: [])
+            try await check({ $0.base.chunked(until: Driven<Int>()) }, gives: [])
         }
 
         @Test
@@ -186,7 +185,7 @@
             signal.control.give(.failure("signal"))
             let outcome = await reader.value
             #expect(outcome.values.isEmpty && outcome.failures == [.failed("signal")] && outcome.late == 0)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -211,7 +210,7 @@
             base.control.give(.end)
             #expect(try await iterator.next() == [5])
             #expect(try await iterator.next() == nil)
-            try rest()
+            await rest()
         }
 
         @Test
@@ -225,7 +224,8 @@
             await give(3)
             base.control.give(.end)
             let outcome = await reader.value
-            #expect(outcome.values == [2, 3] && metronome.suspensions.isEmpty)
+            #expect(outcome.values == [2, 3])
+            await metronome.sleepers.idle()
         }
 
         @Test
@@ -236,6 +236,51 @@
                 #expect(outcome.values.flatMap { $0 } == Array(0..<500))
                 #expect(outcome.values.allSatisfy { (1...3).contains($0.count) })
             }
+        }
+
+        @Test
+        func `A cancelled reader returns at once, also when the source ignores its cancellation`() async throws {
+            func check<Output: Sendable>(_ operate: (Self) -> Async.Sequence.Gather<Driven<Int>, Output>) async throws {
+                let test = Self(base: Driven(isDeaf: true))
+                let reader = test.reading(operate(test))
+                await test.give(1)
+                reader.cancel()
+                let outcome = await reader.value(while: [test.base.control])
+                #expect(outcome.failures.isEmpty && outcome.late == 0)
+                await test.rest()
+            }
+            try await check { $0.base.debounced(for: .seconds(2), clock: $0.clock) }
+            try await check { $0.base.throttled(for: .seconds(2), clock: $0.clock, keeping: .first) }
+            try await check { $0.base.throttled(for: .seconds(2), clock: $0.clock, keeping: .last) }
+            try await check { $0.base.throttled(for: .seconds(2), clock: $0.clock) { ($0 ?? 0) + $1 } }
+            try await check { $0.base.chunked(for: .seconds(2), clock: $0.clock) }
+            try await check { $0.base.chunked(until: Driven<Int>()) }
+            try await check { $0.base.chunked(for: .seconds(2), clock: $0.clock, until: Driven<Int>()) }
+        }
+
+        @Test(arguments: [true, false])
+        func `The end and the error of the source come out at once beside a signal that ignores its cancellation`(isEnd: Bool) async throws {
+            let signal = Driven<Int>(isDeaf: true)
+            let reader = reading(base.chunked(for: .seconds(2), clock: clock, until: signal))
+            await signal.control.pulled(1)
+            await give(1)
+            base.control.give(isEnd ? .end : .failure("source"))
+            let outcome = await reader.value(while: [signal.control])
+            #expect(outcome.values == (isEnd ? [[1]] : []) && outcome.late == 0)
+            #expect(outcome.failures == (isEnd ? [] : [.failed("source")]))
+            await rest()
+        }
+
+        @Test
+        func `The error of a signal comes out at once beside a source that ignores its cancellation`() async throws {
+            let (test, signal) = (Self(base: Driven(isDeaf: true)), Driven<Int>())
+            let reader = test.reading(test.base.chunked(for: .seconds(2), clock: test.clock, until: signal))
+            await test.give(1)
+            signal.control.give(.failure("signal"))
+            let outcome = await reader.value(while: [test.base.control])
+            #expect(outcome.values.isEmpty && outcome.failures == [.failed("signal")] && outcome.late == 0)
+            await signal.control.stopped()
+            await test.rest()
         }
     }
 #endif

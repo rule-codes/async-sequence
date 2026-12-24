@@ -9,20 +9,18 @@
             at demand: Async.Semaphore,
             _ deliver: (Element) async -> Void,
             ended: () -> Void
-        ) async -> Async.Sequence.Fault<Failure>? {
+        ) async -> Failure? {
             var iterator = makeAsyncIterator()
             do throws(Failure) {
                 while true {
-                    do throws(Async.Semaphore.Error) { try await demand.wait() } catch {
-                        if demand.isShutdown { return nil }
-                    }
+                    do throws(Async.Semaphore.Error) { try await demand.wait() } catch { return nil }
                     let element = try await iterator.next(isolation: #isolation)
                     if Task.isCancelled { return nil }
                     guard let element else { break }
                     await deliver(element)
                 }
             } catch {
-                return Async.Sequence.Fault(error: error, isOwn: !Task.isCancelled)
+                return Task.isCancelled ? nil : error
             }
             ended()
             return nil

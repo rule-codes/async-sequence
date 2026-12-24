@@ -118,3 +118,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Sequence.Interval.Iterator` (struct)
 - `Async.Sequence.Kept` (enum)
 - `Async.Sequence.Missed` (enum)
+
+## Left out
+
+- Waiting for a source that ignores its cancellation. An operator that runs its sources in tasks (merge, zip, combine, latest, sample, switch, debounce, throttle, chunks by signal or time, buffer, shared) returns at once when its reader is cancelled, when one source fails, and when the end of one source ends the whole. A cancelled reader gets `nil`, never an error. The sources still running are cancelled and not awaited, so a source may still be stopping when the reader has returned. A source that ignores its cancellation keeps its own task, and the sequences the operator was made from, until it returns by itself; what it gives or throws after that is dropped.

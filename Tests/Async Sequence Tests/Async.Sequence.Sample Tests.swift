@@ -30,6 +30,7 @@ struct `Async.Sequence.Sample Tests` {
         let (base, trigger) = (Driven<Int>(.end), Driven<Int>(.value(1)))
         let outcome = await Outcome(base.sampled(on: trigger))
         #expect(outcome.values.isEmpty && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(base.control.running == 0 && trigger.control.running == 0)
+        await base.control.idle()
+        await trigger.control.idle()
     }
 }

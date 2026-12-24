@@ -18,6 +18,7 @@
 
     final class Metronome: Sendable {
         let suspensions = Clock.Test.Suspensions<Instant>(now: Instant(tick: 0))
+        let sleepers = Driven<Int>.Control(isDeaf: false)
         let sleeps = AsyncStream.makeStream(of: Void.self)
 
         struct Instant: InstantProtocol {
@@ -37,6 +38,8 @@
         nonisolated(nonsending)
             func sleep(until deadline: Instant, tolerance: Ticks?) async throws
         {
+            sleepers.change { $0.running += 1 }
+            defer { sleepers.change { $0.running -= 1 } }
             sleeps.continuation.yield()
             try await suspensions.wait(until: deadline) { deadline <= $0 }
         }

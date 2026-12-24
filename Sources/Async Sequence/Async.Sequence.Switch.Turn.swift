@@ -6,9 +6,9 @@
     extension Async.Sequence.Switch {
         struct Turn: Sendable {
             let demand: Async.Semaphore
-            let work: Task<Async.Sequence.Fault<Base.Failure>?, Never>
+            let work: Task<Base.Failure?, Never>
 
-            init(_ segment: Segment, into outlet: Async.Sequence.Outlet<Segment.Element>) {
+            init(_ segment: Segment, into outlet: Async.Sequence.Outlet<Segment.Element, Base.Failure>) {
                 // SAFETY: the permit guards no state: it is the reader's request for one more element, for which the segment's task waits.
                 let demand = Async.Semaphore(capacity: .one)
                 self.demand = demand
@@ -23,14 +23,12 @@
             work.cancel()
         }
 
-        func settled() async -> Async.Sequence.Fault<Base.Failure>? {
-            let fault = await withTaskCancellationHandler {
+        func settled() async -> Base.Failure? {
+            await withTaskCancellationHandler {
                 await work.value
             } onCancel: {
                 work.cancel()
             }
-            guard let fault, fault.isOwn || !demand.isShutdown else { return nil }
-            return fault
         }
     }
 

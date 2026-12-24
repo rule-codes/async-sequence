@@ -31,11 +31,7 @@
             }
             started = true
             for _ in repeat each cells {
-                guard let signal = try await feed.next() else { return nil }
-                guard case .value = signal else {
-                    try await feed.end()
-                    return nil
-                }
+                guard case .value = try await feed.next() else { return nil }
             }
             for cell in repeat each cells { cell.advance() }
             do throws(Async.Sequence.Missing) { return (repeat try (each cells).current()) } catch { return nil }

@@ -16,21 +16,20 @@
         typealias Gather = Async.Sequence.Gather<Base, Output>
 
         func run(
-            into outlet: Async.Sequence.Outlet<Output>,
-            signals: (@Sendable (Async.Sequence.Outlet<Gather.Arrival>) async -> Async.Sequence.Fault<Base.Failure>?)?
-        ) async -> Async.Sequence.Fault<Base.Failure>? {
-            let ends = Async.Channel<Async.Sequence.Signal<Gather.Arrival>?, Never>.unbounded()
-            let arrivals = Async.Sequence.Outlet<Gather.Arrival>(ends.sender)
+            into outlet: Async.Sequence.Outlet<Output, Base.Failure>,
+            signals: (@Sendable (Async.Sequence.Outlet<Gather.Arrival, Never>) async -> Base.Failure?)?
+        ) async {
+            let ends = Async.Channel<Async.Sequence.Signal<Gather.Arrival, Never>, Never>.unbounded()
+            let arrivals = Async.Sequence.Outlet<Gather.Arrival, Never>(ends.sender)
             let receiver = ends.receiver.share()
             let arrival: @Sendable () async -> Gather.Step = {
-                do throws(Async.Channel<Async.Sequence.Signal<Gather.Arrival>?, Never>.Interruption) {
-                    guard let signal = try await receiver.next() else { return .arrived(nil) }
-                    return .arrived(signal)
+                do throws(Async.Channel<Async.Sequence.Signal<Gather.Arrival, Never>, Never>.Interruption) {
+                    return .arrived(try await receiver.next())
                 } catch { return .arrived(nil) }
             }
             // SAFETY: the permit guards no state: it is the room for one output that the reader has not taken yet.
             let room = Async.Semaphore(capacity: .one)
-            return await withTaskGroup(of: Gather.Step.self) { group in
+            await withTaskGroup(of: Gather.Step.self) { group in
                 group.addTask { [base] in
                     .ended(await arrivals.forward(base, at: Async.Semaphore(capacity: .one)) { .element($0) })
                 }
@@ -39,8 +38,6 @@
                 var held: Output?
                 var deadline: Instant?
                 var isTiming = false
-                var isOver = false
-                var first: Async.Sequence.Fault<Base.Failure>?
                 for await step in group {
                     switch step {
                     case .arrived(.value(.signal, let demand)) where !group.isCancelled:
@@ -70,27 +67,27 @@
 
                     case .ended(nil):
                         await give(&held, to: outlet, in: room)
-                        isOver = !Task.isCancelled
+                        outlet.offer(.over(nil))
                         group.cancelAll()
 
-                    case .ended(let fault), .silent(let fault):
-                        guard let fault, !isOver else { continue }
-                        group.cancelAll()
+                    case .silent(nil): continue
+
+                    case .ended(let error), .silent(let error):
                         held = nil
-                        first = fault.preferred(over: first)
+                        outlet.offer(.over(error))
+                        group.cancelAll()
                     }
                     if held != nil, !isTiming, let limit, let deadline {
                         isTiming = true
                         group.addTask { .woken(isDue: await limit.sleep(deadline)) }
                     }
                 }
-                return first
             }
         }
 
         func give(
             _ held: inout Output?,
-            to outlet: Async.Sequence.Outlet<Output>,
+            to outlet: Async.Sequence.Outlet<Output, Base.Failure>,
             in room: Async.Semaphore
         ) async {
             guard let output = held.take() else { return }

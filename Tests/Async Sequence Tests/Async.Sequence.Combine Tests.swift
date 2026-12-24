@@ -45,7 +45,8 @@ struct `Async.Sequence.Combine Tests` {
         let (first, second) = (Driven<Int>(.value(1)), Driven<Int>(.end))
         let outcome = await Outcome(first.combined(with: second))
         #expect(outcome.values.isEmpty && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(first.control.running == 0 && second.control.running == 0)
+        await first.control.idle()
+        await second.control.idle()
     }
 
     @Test
