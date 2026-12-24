@@ -1,8 +1,11 @@
 import Async
 import Async_Sequence
-import Async_Stream
 import Synchronization
 import Testing
+
+#if Clock
+    import Async_Stream
+#endif
 
 #if canImport(Darwin)
     import Darwin
@@ -95,23 +98,25 @@ extension `Async.Sequence.Isolation Tests` {
             #expect(results == [4, 5])
         }
 
-        @Test
-        func `Sendable source can be erased to Async.Stream and transformed`() async {
+        #if Clock
+            @Test
+            func `Sendable source can be erased to Async.Stream and transformed`() async {
 
-            let source = Produce([1, 2, 3, 4, 5])
+                let source = Produce([1, 2, 3, 4, 5])
 
-            let stream =
-                Async.Stream(source)
-                .filter { $0 % 2 != 0 }
-                .map { $0 * 10 }
+                let stream =
+                    Async.Stream(source)
+                    .filter { $0 % 2 != 0 }
+                    .map { $0 * 10 }
 
-            var results: [Int] = []
-            for await value in stream {
-                results.append(value)
+                var results: [Int] = []
+                for await value in stream {
+                    results.append(value)
+                }
+
+                #expect(results == [10, 30, 50])
             }
-
-            #expect(results == [10, 30, 50])
-        }
+        #endif
 
         @Test @MainActor
         func `Sync closure in map runs on caller actor`() async {

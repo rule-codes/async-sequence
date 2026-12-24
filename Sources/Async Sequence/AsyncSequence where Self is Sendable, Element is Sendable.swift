@@ -62,6 +62,19 @@
         where Other.Element: Sendable, Other.Failure == Failure {
             Async.Sequence.Latest(base: self, other: other)
         }
+
+        public func chunked<Signal: AsyncSequence & Sendable>(
+            count: Cardinal? = nil,
+            until signal: Signal
+        ) -> Async.Sequence.Gather<Self, [Element]>
+        where Signal.Failure == Failure {
+            Async.Sequence.Gather(
+                base: self,
+                limit: Async.Sequence.Limit<ContinuousClock.Instant>?.none,
+                until: signal,
+                add: Async.Sequence.Gather<Self, [Element]>.piece(of: count)
+            )
+        }
     }
 
 #endif

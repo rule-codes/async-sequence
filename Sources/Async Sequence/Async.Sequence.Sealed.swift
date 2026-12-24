@@ -6,7 +6,7 @@ extension Async.Sequence {
         var iterator: Iterator?
 
         @usableFromInline
-        init(_ iterator: Iterator) {
+        package init(_ iterator: Iterator) {
             self.iterator = iterator
         }
     }

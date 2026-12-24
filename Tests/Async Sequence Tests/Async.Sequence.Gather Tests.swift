@@ -1,0 +1,240 @@
+#if Clock
+    import Async_Sequence_Clock
+    import Testing
+
+    @Suite
+    struct `Async.Sequence.Gather Tests` {
+        let base = Driven<Int>()
+        let clock = Clock.Test()
+
+        func give(_ value: Int) async {
+            let pulls = max(base.control.pulls, 1)
+            await base.control.pulled(pulls)
+            base.control.give(.value(value))
+            await base.control.pulled(pulls + 1)
+        }
+
+        func aroundTheLimit() async {
+            await give(1)
+            await clock.advance(by: .milliseconds(1_999))
+            await give(2)
+            await clock.advance(by: .milliseconds(1))
+            await give(3)
+            await clock.advance(by: .milliseconds(2_001))
+            await give(4)
+            base.control.give(.end)
+        }
+
+        func reading<Output: AsyncSequence & Sendable>(
+            _ output: Output
+        ) -> Task<Outcome<Output.Element, Output.Failure>, Never> where Output.Element: Sendable {
+            Task { await Outcome(output) }
+        }
+
+        func rest() throws {
+            try clock.check()
+            #expect(base.control.running == 0)
+        }
+
+        @Test
+        func `A pause gives the last element, and starts again at each element`() async throws {
+            let reader = reading(base.debounced(for: .seconds(2), clock: clock))
+            await give(1)
+            await clock.advance(by: .milliseconds(1_999))
+            await give(2)
+            await clock.advance(by: .milliseconds(1_999))
+            await give(3)
+            await clock.advance(by: .seconds(2))
+            await give(4)
+            await clock.advance(by: .milliseconds(2_001))
+            await give(5)
+            base.control.give(.end)
+            let outcome = await reader.value
+            #expect(outcome.values == [3, 4, 5] && outcome.failures.isEmpty && outcome.late == 0)
+            try rest()
+        }
+
+        @Test
+        func `A stretch gives its first element`() async throws {
+            let reader = reading(base.throttled(for: .seconds(2), clock: clock, keeping: .first))
+            await aroundTheLimit()
+            let outcome = await reader.value
+            #expect(outcome.values == [1, 3, 4] && outcome.failures.isEmpty && outcome.late == 0)
+            try rest()
+        }
+
+        @Test
+        func `A stretch gives its last element`() async throws {
+            let reader = reading(base.throttled(for: .seconds(2), clock: clock, keeping: .last))
+            await aroundTheLimit()
+            let outcome = await reader.value
+            #expect(outcome.values == [2, 3, 4] && outcome.failures.isEmpty && outcome.late == 0)
+            try rest()
+        }
+
+        @Test
+        func `A stretch gives one value reduced from all its elements`() async throws {
+            let reader = reading(base.throttled(for: .seconds(2), clock: clock) { ($0 ?? "") + "\($1)" })
+            await aroundTheLimit()
+            let outcome = await reader.value
+            #expect(outcome.values == ["12", "3", "4"] && outcome.failures.isEmpty && outcome.late == 0)
+            try rest()
+        }
+
+        @Test
+        func `A piece ends by time, counted from its first element`() async throws {
+            let reader = reading(base.chunked(for: .seconds(2), clock: clock))
+            await aroundTheLimit()
+            let outcome = await reader.value
+            #expect(outcome.values == [[1, 2], [3], [4]] && outcome.failures.isEmpty && outcome.late == 0)
+            try rest()
+        }
+
+        @Test
+        func `A piece ends by a signal, and never empty`() async {
+            let signal = Driven<Int>()
+            let reader = reading(base.chunked(until: signal))
+            await give(1)
+            await give(2)
+            signal.control.give(.value(0))
+            await signal.control.pulled(2)
+            await give(3)
+            signal.control.give(.value(0))
+            await signal.control.pulled(3)
+            signal.control.give(.value(0))
+            await signal.control.pulled(4)
+            await give(4)
+            signal.control.give(.end)
+            await signal.control.stopped()
+            await give(5)
+            base.control.give(.end)
+            let outcome = await reader.value
+            #expect(outcome.values == [[1, 2], [3], [4, 5]] && outcome.failures.isEmpty && outcome.late == 0)
+        }
+
+        @Test
+        func `A piece ends by count, time or signal, whichever comes first`() async throws {
+            let signal = Driven<Int>()
+            let reader = reading(base.chunked(count: 2, for: .seconds(2), clock: clock, until: signal))
+            await give(1)
+            await clock.advance(by: .seconds(1))
+            await give(2)
+            await give(3)
+            await clock.advance(by: .milliseconds(1_999))
+            await give(4)
+            await give(5)
+            await clock.advance(by: .seconds(2))
+            await give(6)
+            signal.control.give(.value(0))
+            await signal.control.pulled(2)
+            await give(7)
+            base.control.give(.end)
+            let outcome = await reader.value
+            #expect(outcome.values == [[1, 2], [3, 4], [5], [6], [7]] && outcome.failures.isEmpty && outcome.late == 0)
+            #expect(signal.control.running == 0)
+            try rest()
+        }
+
+        @Test
+        func `The beats of an interval can end the pieces`() async {
+            let metronome = Metronome()
+            let beats = Async.Sequence.Interval(every: Ticks(count: 2), clock: metronome)
+            let reader = reading(base.chunked(until: beats.source()))
+            await metronome.sleeping()
+            await give(1)
+            await metronome.advance(1)
+            await give(2)
+            await metronome.advance(1)
+            await metronome.sleeping()
+            await give(3)
+            base.control.give(.end)
+            let outcome = await reader.value
+            #expect(outcome.values == [[1, 2], [3]] && outcome.failures.isEmpty && outcome.late == 0)
+            #expect(metronome.suspensions.isEmpty)
+        }
+
+        @Test(arguments: [false, true])
+        func `An error comes out once, and the element still held does not`(isCancelled: Bool) async throws {
+            func check<Output: Equatable & Sendable>(
+                _ operate: (Driven<Int>) -> Async.Sequence.Gather<Driven<Int>, Output>,
+                gives values: [Output]
+            ) async throws {
+                let test = Self()
+                let reader = test.reading(operate(test.base))
+                await test.give(1)
+                if isCancelled { reader.cancel() } else { test.base.control.give(.failure("source")) }
+                let outcome = await reader.value
+                #expect(outcome.failures == [isCancelled ? .cancelled : .failed("source")] && outcome.late == 0)
+                #expect(isCancelled || outcome.values == values)
+                try test.rest()
+            }
+            try await check({ $0.debounced(for: .seconds(2), clock: clock) }, gives: [])
+            try await check({ $0.throttled(for: .seconds(2), clock: clock, keeping: .first) }, gives: [1])
+            try await check({ $0.throttled(for: .seconds(2), clock: clock, keeping: .last) }, gives: [])
+            try await check({ $0.throttled(for: .seconds(2), clock: clock) { ($0 ?? 0) + $1 } }, gives: [])
+            try await check({ $0.chunked(for: .seconds(2), clock: clock) }, gives: [])
+            try await check({ $0.chunked(until: Driven<Int>()) }, gives: [])
+            try clock.check()
+        }
+
+        @Test
+        func `An error of the signal comes out too`() async throws {
+            let signal = Driven<Int>()
+            let reader = reading(base.chunked(for: .seconds(2), clock: clock, until: signal))
+            await give(1)
+            signal.control.give(.failure("signal"))
+            let outcome = await reader.value
+            #expect(outcome.values.isEmpty && outcome.failures == [.failed("signal")] && outcome.late == 0)
+            try rest()
+        }
+
+        @Test
+        func `Time runs on while a slow reader works, and the source waits once a second output is due`() async throws {
+            var iterator = base.chunked(for: .seconds(2), clock: clock).makeAsyncIterator()
+            let start = Task {
+                await give(1)
+                await clock.advance(by: .seconds(2))
+            }
+            #expect(try await iterator.next() == [1])
+            await start.value
+            await give(2)
+            await give(3)
+            await clock.advance(by: .seconds(2))
+            await give(4)
+            await clock.advance(by: .seconds(2))
+            base.control.give(.value(5))
+            #expect(base.control.pulls == 5)
+            #expect(try await iterator.next() == [2, 3])
+            #expect(try await iterator.next() == [4])
+            await base.control.pulled(6)
+            base.control.give(.end)
+            #expect(try await iterator.next() == [5])
+            #expect(try await iterator.next() == nil)
+            try rest()
+        }
+
+        @Test
+        func `A clock with another duration can be used`() async {
+            let metronome = Metronome()
+            let reader = reading(base.debounced(for: Ticks(count: 3), clock: metronome))
+            await give(1)
+            await metronome.advance(2)
+            await give(2)
+            await metronome.advance(3)
+            await give(3)
+            base.control.give(.end)
+            let outcome = await reader.value
+            #expect(outcome.values == [2, 3] && metronome.suspensions.isEmpty)
+        }
+
+        @Test
+        func `No element is lost or moved when time and count race`() async {
+            for _ in 0..<3 {
+                let pieces = Produce(Array(0..<500)).chunked(count: 3, for: .seconds(1), clock: Clock.Immediate())
+                let outcome = await Outcome(pieces)
+                #expect(outcome.values.flatMap { $0 } == Array(0..<500))
+                #expect(outcome.values.allSatisfy { (1...3).contains($0.count) })
+            }
+        }
+    }
+#endif
