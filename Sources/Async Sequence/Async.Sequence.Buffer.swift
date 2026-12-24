@@ -8,6 +8,11 @@
             let base: Base
 
             let bound: Async.Sequence.Bound
+
+            public init(base: Base, bound: Async.Sequence.Bound) {
+                self.base = base
+                self.bound = bound
+            }
         }
     }
 

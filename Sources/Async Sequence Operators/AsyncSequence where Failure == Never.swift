@@ -1,3 +1,4 @@
+public import Async_Sequence
 public import _Concurrency
 
 extension AsyncSequence where Failure == Never {
@@ -11,84 +12,84 @@ extension AsyncSequence where Failure == Never {
     public func map<Output, E: Swift.Error>(
         _ transform: @escaping (Element) throws(E) -> Output
     ) -> Async.Sequence.Map<Async.Sequence.Failing<Self, E>, Output> {
-        Async.Sequence.Map(base: failing(), transform: .syncThrowing(transform))
+        Async.Sequence.Map(base: failing(), transform: transform)
     }
 
     @inlinable
     public func map<Output, E: Swift.Error>(
         _ transform: @escaping (Element) async throws(E) -> Output
     ) -> Async.Sequence.Map<Async.Sequence.Failing<Self, E>, Output> {
-        Async.Sequence.Map(base: failing(), transform: .asyncThrowing(transform))
+        Async.Sequence.Map(base: failing(), transform: transform)
     }
 
     @inlinable
     public func filter<E: Swift.Error>(
         _ isIncluded: @escaping (Element) throws(E) -> Bool
     ) -> Async.Sequence.Filter<Async.Sequence.Failing<Self, E>> {
-        Async.Sequence.Filter(base: failing(), predicate: .syncThrowing(isIncluded))
+        Async.Sequence.Filter(base: failing(), isIncluded: isIncluded)
     }
 
     @inlinable
     public func filter<E: Swift.Error>(
         _ isIncluded: @escaping (Element) async throws(E) -> Bool
     ) -> Async.Sequence.Filter<Async.Sequence.Failing<Self, E>> {
-        Async.Sequence.Filter(base: failing(), predicate: .asyncThrowing(isIncluded))
+        Async.Sequence.Filter(base: failing(), isIncluded: isIncluded)
     }
 
     @inlinable
     public func compactMap<Output, E: Swift.Error>(
         _ transform: @escaping (Element) throws(E) -> Output?
     ) -> Async.Sequence.Compact<Async.Sequence.Map<Async.Sequence.Failing<Self, E>, Output?>, Output> {
-        Async.Sequence.Compact(base: Async.Sequence.Map(base: failing(), transform: .syncThrowing(transform)))
+        Async.Sequence.Compact(base: Async.Sequence.Map(base: failing(), transform: transform))
     }
 
     @inlinable
     public func compactMap<Output, E: Swift.Error>(
         _ transform: @escaping (Element) async throws(E) -> Output?
     ) -> Async.Sequence.Compact<Async.Sequence.Map<Async.Sequence.Failing<Self, E>, Output?>, Output> {
-        Async.Sequence.Compact(base: Async.Sequence.Map(base: failing(), transform: .asyncThrowing(transform)))
+        Async.Sequence.Compact(base: Async.Sequence.Map(base: failing(), transform: transform))
     }
 
     @inlinable
     public func map<Output>(
         _ transform: @escaping (Element) -> Output
     ) -> Async.Sequence.Map<Self, Output> {
-        Async.Sequence.Map(base: self, transform: .sync(transform))
+        Async.Sequence.Map(base: self, transform: transform)
     }
 
     @inlinable
     public func map<Output>(
         _ transform: @escaping (Element) async -> Output
     ) -> Async.Sequence.Map<Self, Output> {
-        Async.Sequence.Map(base: self, transform: .async(transform))
+        Async.Sequence.Map(base: self, transform: transform)
     }
 
     @inlinable
     public func filter(
         _ isIncluded: @escaping (Element) -> Bool
     ) -> Async.Sequence.Filter<Self> {
-        Async.Sequence.Filter(base: self, predicate: .sync(isIncluded))
+        Async.Sequence.Filter(base: self, isIncluded: isIncluded)
     }
 
     @inlinable
     public func filter(
         _ isIncluded: @escaping (Element) async -> Bool
     ) -> Async.Sequence.Filter<Self> {
-        Async.Sequence.Filter(base: self, predicate: .async(isIncluded))
+        Async.Sequence.Filter(base: self, isIncluded: isIncluded)
     }
 
     @inlinable
     public func compactMap<Output>(
         _ transform: @escaping (Element) -> Output?
     ) -> Async.Sequence.Compact<Async.Sequence.Map<Self, Output?>, Output> {
-        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: .sync(transform)))
+        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: transform))
     }
 
     @inlinable
     public func compactMap<Output>(
         _ transform: @escaping (Element) async -> Output?
     ) -> Async.Sequence.Compact<Async.Sequence.Map<Self, Output?>, Output> {
-        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: .async(transform)))
+        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: transform))
     }
 
     @inlinable

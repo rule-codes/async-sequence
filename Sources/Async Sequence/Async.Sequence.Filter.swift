@@ -13,6 +13,28 @@ extension Async.Sequence {
             self.base = base
             self.predicate = predicate
         }
+
+        @inlinable
+        public init(base: Base, isIncluded: @escaping (Base.Element) -> Bool) {
+            self.init(base: base, predicate: Async.Sequence.Predicate.sync(isIncluded))
+        }
+
+        @inlinable
+        public init(base: Base, isIncluded: @escaping (Base.Element) async -> Bool) {
+            self.init(base: base, predicate: Async.Sequence.Predicate.async(isIncluded))
+        }
+
+        @_disfavoredOverload
+        @inlinable
+        public init(base: Base, isIncluded: @escaping (Base.Element) throws(Base.Failure) -> Bool) {
+            self.init(base: base, predicate: Async.Sequence.Predicate.syncThrowing(isIncluded))
+        }
+
+        @_disfavoredOverload
+        @inlinable
+        public init(base: Base, isIncluded: @escaping (Base.Element) async throws(Base.Failure) -> Bool) {
+            self.init(base: base, predicate: Async.Sequence.Predicate.asyncThrowing(isIncluded))
+        }
     }
 }
 

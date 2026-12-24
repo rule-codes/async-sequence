@@ -1,5 +1,6 @@
 #if !hasFeature(Embedded)
 
+    public import Async_Sequence
     public import Async_Broadcast
     public import Cardinal
     public import _Concurrency
@@ -68,7 +69,7 @@
             on trigger: Trigger
         ) -> Async.Sequence.Map<Async.Sequence.Latest<Trigger, Self>, Element>
         where Trigger.Element: Sendable, Trigger.Failure == Failure {
-            Async.Sequence.Map(base: trigger.latest(from: self), transform: .sync { $0.1 })
+            Async.Sequence.Map(base: trigger.latest(from: self), transform: { $0.1 })
         }
 
         public func chunked<Signal: AsyncSequence & Sendable>(
@@ -76,12 +77,7 @@
             until signal: Signal
         ) -> Async.Sequence.Gather<Self, [Element]>
         where Signal.Failure == Failure {
-            Async.Sequence.Gather(
-                base: self,
-                limit: Async.Sequence.Limit<ContinuousClock.Instant>?.none,
-                until: signal,
-                add: Async.Sequence.Gather<Self, [Element]>.piece(of: count)
-            )
+            Async.Sequence.Gather(base: self, count: count, until: signal)
         }
     }
 

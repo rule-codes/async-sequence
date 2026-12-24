@@ -1,5 +1,6 @@
 #if Clock
     import Async_Sequence_Clock
+    import Async_Sequence_Operators
     import Testing
 
     @Suite

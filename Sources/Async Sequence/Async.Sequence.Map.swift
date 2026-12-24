@@ -13,6 +13,28 @@ extension Async.Sequence {
             self.base = base
             self.transform = transform
         }
+
+        @inlinable
+        public init(base: Base, transform: @escaping (Base.Element) -> Output) {
+            self.init(base: base, transform: Async.Sequence.Transform.sync(transform))
+        }
+
+        @inlinable
+        public init(base: Base, transform: @escaping (Base.Element) async -> Output) {
+            self.init(base: base, transform: Async.Sequence.Transform.async(transform))
+        }
+
+        @_disfavoredOverload
+        @inlinable
+        public init(base: Base, transform: @escaping (Base.Element) throws(Base.Failure) -> Output) {
+            self.init(base: base, transform: Async.Sequence.Transform.syncThrowing(transform))
+        }
+
+        @_disfavoredOverload
+        @inlinable
+        public init(base: Base, transform: @escaping (Base.Element) async throws(Base.Failure) -> Output) {
+            self.init(base: base, transform: Async.Sequence.Transform.asyncThrowing(transform))
+        }
     }
 }
 

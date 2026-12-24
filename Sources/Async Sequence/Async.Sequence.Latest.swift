@@ -9,6 +9,11 @@
         where Base.Element: Sendable, Other.Element: Sendable, Base.Failure == Other.Failure {
             let base: Base
             let other: Other
+
+            public init(base: Base, other: Other) {
+                self.base = base
+                self.other = other
+            }
         }
     }
 

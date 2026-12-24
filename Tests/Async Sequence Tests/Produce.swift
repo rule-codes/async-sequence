@@ -1,4 +1,5 @@
 import Async_Sequence
+import Async_Sequence_Operators
 struct Produce<Element: Sendable>: AsyncSequence, Sendable {
     let values: [Element]
 

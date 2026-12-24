@@ -8,8 +8,8 @@ extension Async.Sequence {
         @usableFromInline
         let transducer: Async.Sequence.Transducer<Base.Element, State, Output>
 
-        @usableFromInline
-        init(base: Base, transducer: Async.Sequence.Transducer<Base.Element, State, Output>) {
+        @inlinable
+        public init(base: Base, transducer: Async.Sequence.Transducer<Base.Element, State, Output>) {
             self.base = base
             self.transducer = transducer
         }

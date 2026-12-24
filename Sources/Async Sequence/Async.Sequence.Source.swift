@@ -6,6 +6,11 @@
         public struct Source<Base: AsyncSequence & Sendable, Failure: Swift.Error>: Sendable {
             let base: Base
             let transform: @Sendable (Base.Failure) -> Failure
+
+            public init(base: Base, transform: @escaping @Sendable (Base.Failure) -> Failure) {
+                self.base = base
+                self.transform = transform
+            }
         }
     }
 

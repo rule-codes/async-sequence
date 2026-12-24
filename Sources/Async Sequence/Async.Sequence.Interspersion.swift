@@ -9,8 +9,8 @@ extension Async.Sequence {
         @usableFromInline
         let separator: Separator
 
-        @usableFromInline
-        init(base: Base, separator: Separator) {
+        @inlinable
+        public init(base: Base, separator: Separator) {
             self.base = base
             self.separator = separator
         }

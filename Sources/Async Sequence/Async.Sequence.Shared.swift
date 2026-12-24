@@ -1,7 +1,7 @@
 #if !hasFeature(Embedded)
 
     public import Async_Broadcast
-    import Cardinal
+    public import Cardinal
     public import _Concurrency
 
     extension Async.Sequence {
@@ -9,12 +9,12 @@
         where Base.Element: Sendable {
             let hub: Hub
 
-            init(
+            public init(
                 base: Base,
-                start: Async.Sequence.Start,
-                replay: Cardinal,
+                start: Async.Sequence.Start = .reader,
+                replay: Cardinal = .zero,
                 bound: Async.Broadcast<Base.Element, Base.Failure>.Bound,
-                onLoss: (@Sendable (Async.Broadcast<Base.Element, Base.Failure>.Loss) -> Void)?
+                onLoss: (@Sendable (Async.Broadcast<Base.Element, Base.Failure>.Loss) -> Void)? = nil
             ) {
                 self.hub = Hub(base: base, start: start, replay: replay, bound: bound, onLoss: onLoss)
             }

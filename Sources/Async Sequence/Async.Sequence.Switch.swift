@@ -9,6 +9,11 @@
         where Segment.Element: Sendable, Segment.Failure == Base.Failure {
             let base: Base
             let transform: @Sendable (Base.Element) async -> Segment
+
+            public init(base: Base, transform: @escaping @Sendable (Base.Element) async -> Segment) {
+                self.base = base
+                self.transform = transform
+            }
         }
     }
 

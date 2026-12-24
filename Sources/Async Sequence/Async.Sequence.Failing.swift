@@ -8,8 +8,8 @@ extension Async.Sequence {
         @usableFromInline
         let transform: (Base.Failure) -> Failure
 
-        @usableFromInline
-        init(base: Base, transform: @escaping (Base.Failure) -> Failure) {
+        @inlinable
+        public init(base: Base, transform: @escaping (Base.Failure) -> Failure) {
             self.base = base
             self.transform = transform
         }

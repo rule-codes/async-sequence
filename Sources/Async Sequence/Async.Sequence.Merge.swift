@@ -8,6 +8,11 @@
         where First.Element: Sendable, First.Element == Second.Element, First.Failure == Second.Failure {
             let first: First
             let second: Second
+
+            public init(first: First, second: Second) {
+                self.first = first
+                self.second = second
+            }
         }
     }
 

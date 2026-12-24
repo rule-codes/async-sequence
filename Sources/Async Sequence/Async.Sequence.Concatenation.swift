@@ -9,8 +9,8 @@ extension Async.Sequence {
         @usableFromInline
         let second: Second
 
-        @usableFromInline
-        init(first: First, second: Second) {
+        @inlinable
+        public init(first: First, second: Second) {
             self.first = first
             self.second = second
         }

@@ -1,5 +1,6 @@
 import Async
 import Async_Sequence
+import Async_Sequence_Operators
 import Synchronization
 import Testing
 

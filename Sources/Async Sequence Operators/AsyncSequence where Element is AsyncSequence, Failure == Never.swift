@@ -1,3 +1,4 @@
+public import Async_Sequence
 public import _Concurrency
 
 extension AsyncSequence where Element: AsyncSequence, Failure == Never {

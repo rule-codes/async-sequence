@@ -10,10 +10,18 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/async-sequence", branch: "main")`
 - `.product(name: "Async Sequence", package: "async-sequence")`
+- `.product(name: "Async Sequence Clock", package: "async-sequence")`, which needs `traits: ["Clock"]` on the `.package` line
+- `.product(name: "Async Sequence Operators", package: "async-sequence")`
 
 ## Products
 
 - `Async Sequence` (library)
+- `Async Sequence Clock` (library)
+- `Async Sequence Operators` (library)
+
+## Traits
+
+- `Clock`
 
 ## Platforms
 
@@ -28,15 +36,85 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Async_Sequence
 
 - `Async.Sequence` (enum)
-- `Async.Sequence.CompactMap` (struct)
-- `Async.Sequence.CompactMap.Element` (typealias)
-- `Async.Sequence.CompactMap.Iterator` (struct)
+- `Async.Sequence.Bound` (enum)
+- `Async.Sequence.Buffer` (struct)
+- `Async.Sequence.Buffer.Element` (typealias)
+- `Async.Sequence.Buffer.Iterator` (struct)
+- `Async.Sequence.Chunk` (struct)
+- `Async.Sequence.Chunk.Element` (typealias)
+- `Async.Sequence.Chunk.Iterator` (struct)
+- `Async.Sequence.Combine` (struct)
+- `Async.Sequence.Combine.Element` (typealias)
+- `Async.Sequence.Combine.Iterator` (struct)
+- `Async.Sequence.Compact` (struct)
+- `Async.Sequence.Compact.Element` (typealias)
+- `Async.Sequence.Compact.Iterator` (struct)
+- `Async.Sequence.Concatenation` (struct)
+- `Async.Sequence.Concatenation.Element` (typealias)
+- `Async.Sequence.Concatenation.Iterator` (struct)
+- `Async.Sequence.Distinct` (struct)
+- `Async.Sequence.Distinct.Consecutive` (struct)
+- `Async.Sequence.Distinct.Consecutive.Element` (typealias)
+- `Async.Sequence.Distinct.Consecutive.Iterator` (struct)
+- `Async.Sequence.Elements` (struct)
+- `Async.Sequence.Elements.Element` (typealias)
+- `Async.Sequence.Elements.Iterator` (struct)
+- `Async.Sequence.Failing` (struct)
+- `Async.Sequence.Failing.Element` (typealias)
+- `Async.Sequence.Failing.Iterator` (struct)
 - `Async.Sequence.Filter` (struct)
 - `Async.Sequence.Filter.Element` (typealias)
 - `Async.Sequence.Filter.Iterator` (struct)
-- `Async.Sequence.FlatMap` (struct)
-- `Async.Sequence.FlatMap.Element` (typealias)
-- `Async.Sequence.FlatMap.Iterator` (struct)
+- `Async.Sequence.Gather` (struct)
+- `Async.Sequence.Gather.Element` (typealias)
+- `Async.Sequence.Gather.Iterator` (struct)
+- `Async.Sequence.Interspersion` (struct)
+- `Async.Sequence.Interspersion.Element` (typealias)
+- `Async.Sequence.Interspersion.Iterator` (struct)
+- `Async.Sequence.Join` (struct)
+- `Async.Sequence.Join.Element` (typealias)
+- `Async.Sequence.Join.Iterator` (struct)
+- `Async.Sequence.Latest` (struct)
+- `Async.Sequence.Latest.Element` (typealias)
+- `Async.Sequence.Latest.Iterator` (struct)
 - `Async.Sequence.Map` (struct)
 - `Async.Sequence.Map.Element` (typealias)
 - `Async.Sequence.Map.Iterator` (struct)
+- `Async.Sequence.Merge` (struct)
+- `Async.Sequence.Merge.Element` (typealias)
+- `Async.Sequence.Merge.Iterator` (struct)
+- `Async.Sequence.Once` (struct)
+- `Async.Sequence.Once.Iterator` (struct)
+- `Async.Sequence.Pairs` (struct)
+- `Async.Sequence.Pairs.Element` (typealias)
+- `Async.Sequence.Pairs.Iterator` (struct)
+- `Async.Sequence.Scan` (struct)
+- `Async.Sequence.Scan.Element` (typealias)
+- `Async.Sequence.Scan.Iterator` (struct)
+- `Async.Sequence.Sealed` (struct)
+- `Async.Sequence.Sealed.Element` (typealias)
+- `Async.Sequence.Sealed.Failure` (typealias)
+- `Async.Sequence.Shared` (struct)
+- `Async.Sequence.Shared.Element` (typealias)
+- `Async.Sequence.Shared.Iterator` (struct)
+- `Async.Sequence.Source` (struct)
+- `Async.Sequence.Source.Element` (typealias)
+- `Async.Sequence.Start` (enum)
+- `Async.Sequence.Switch` (struct)
+- `Async.Sequence.Switch.Element` (typealias)
+- `Async.Sequence.Switch.Iterator` (struct)
+- `Async.Sequence.Transducer` (struct)
+- `Async.Sequence.Transduction` (struct)
+- `Async.Sequence.Transduction.Element` (typealias)
+- `Async.Sequence.Transduction.Iterator` (struct)
+- `Async.Sequence.Zip` (struct)
+- `Async.Sequence.Zip.Element` (typealias)
+- `Async.Sequence.Zip.Iterator` (struct)
+
+### Async_Sequence_Clock
+
+- `Async.Sequence.Interval` (struct)
+- `Async.Sequence.Interval.Element` (typealias)
+- `Async.Sequence.Interval.Iterator` (struct)
+- `Async.Sequence.Kept` (enum)
+- `Async.Sequence.Missed` (enum)

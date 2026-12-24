@@ -14,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "Async Sequence", targets: ["Async Sequence"]),
         .library(name: "Async Sequence Clock", targets: ["Async Sequence Clock"]),
+        .library(name: "Async Sequence Operators", targets: ["Async Sequence Operators"]),
     ],
     traits: [
         .trait(name: "Clock", description: "Async Sequence Clock: operators that depend on time, over Clock")
@@ -36,11 +37,20 @@ let package = Package(
                 .product(name: "Async Publication", package: "async"),
                 .product(name: "Async Semaphore", package: "async"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Either", package: "either"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Ownership", package: "ownership"),
             ],
             path: "Sources/Async Sequence"
+        ),
+        .target(
+            name: "Async Sequence Operators",
+            dependencies: [
+                .target(name: "Async Sequence"),
+                .product(name: "Async Broadcast", package: "async"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Either", package: "either"),
+            ],
+            path: "Sources/Async Sequence Operators"
         ),
         .target(
             name: "Async Sequence Clock",
@@ -62,6 +72,7 @@ let package = Package(
                 .product(name: "Ownership", package: "ownership"),
                 .target(name: "Async Sequence"),
                 .target(name: "Async Sequence Clock"),
+                .target(name: "Async Sequence Operators"),
             ],
             path: "Tests/Async Sequence Tests"
         ),

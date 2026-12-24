@@ -1,3 +1,4 @@
+public import Async_Sequence
 public import Cardinal
 public import Either
 public import _Concurrency
@@ -8,42 +9,42 @@ extension AsyncSequence {
     public func map<Output>(
         _ transform: @escaping (Element) -> Output
     ) -> Async.Sequence.Map<Self, Output> {
-        Async.Sequence.Map(base: self, transform: .sync(transform))
+        Async.Sequence.Map(base: self, transform: transform)
     }
 
     @inlinable
     public func map<Output>(
         _ transform: @escaping (Element) async -> Output
     ) -> Async.Sequence.Map<Self, Output> {
-        Async.Sequence.Map(base: self, transform: .async(transform))
+        Async.Sequence.Map(base: self, transform: transform)
     }
 
     @inlinable
     public func filter(
         _ isIncluded: @escaping (Element) -> Bool
     ) -> Async.Sequence.Filter<Self> {
-        Async.Sequence.Filter(base: self, predicate: .sync(isIncluded))
+        Async.Sequence.Filter(base: self, isIncluded: isIncluded)
     }
 
     @inlinable
     public func filter(
         _ isIncluded: @escaping (Element) async -> Bool
     ) -> Async.Sequence.Filter<Self> {
-        Async.Sequence.Filter(base: self, predicate: .async(isIncluded))
+        Async.Sequence.Filter(base: self, isIncluded: isIncluded)
     }
 
     @inlinable
     public func compactMap<Output>(
         _ transform: @escaping (Element) -> Output?
     ) -> Async.Sequence.Compact<Async.Sequence.Map<Self, Output?>, Output> {
-        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: .sync(transform)))
+        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: transform))
     }
 
     @inlinable
     public func compactMap<Output>(
         _ transform: @escaping (Element) async -> Output?
     ) -> Async.Sequence.Compact<Async.Sequence.Map<Self, Output?>, Output> {
-        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: .async(transform)))
+        Async.Sequence.Compact(base: Async.Sequence.Map(base: self, transform: transform))
     }
 
     @inlinable
@@ -126,7 +127,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Scan<Self, Output>
     {
-        Async.Sequence.Scan(base: self, start: .value(initial), combine: .sync(accumulator))
+        Async.Sequence.Scan(base: self, initial: initial, combine: accumulator)
     }
 
     @inlinable
@@ -135,7 +136,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Scan<Self, Element>
     {
-        Async.Sequence.Scan(base: self, start: .element { $0 }, combine: .sync(accumulator))
+        Async.Sequence.Scan(base: self, combine: accumulator)
     }
 
     @inlinable
@@ -145,7 +146,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Scan<Self, Output>
     {
-        Async.Sequence.Scan(base: self, start: .value(initial), combine: .async(accumulator))
+        Async.Sequence.Scan(base: self, initial: initial, combine: accumulator)
     }
 
     @inlinable
@@ -154,7 +155,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Scan<Self, Element>
     {
-        Async.Sequence.Scan(base: self, start: .element { $0 }, combine: .async(accumulator))
+        Async.Sequence.Scan(base: self, combine: accumulator)
     }
 
     @inlinable
@@ -163,7 +164,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Chunk<Self>
     {
-        Async.Sequence.Chunk(base: self, boundary: .count(Int(clamping: Swift::max(.one, count))))
+        Async.Sequence.Chunk(base: self, count: count)
     }
 
     @inlinable
@@ -172,7 +173,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Chunk<Self>
     {
-        Async.Sequence.Chunk(base: self, boundary: .neighbours(.sync(belong)))
+        Async.Sequence.Chunk(base: self, belong: belong)
     }
 
     @inlinable
@@ -181,7 +182,7 @@ extension AsyncSequence {
     )
         -> Async.Sequence.Chunk<Self>
     {
-        Async.Sequence.Chunk(base: self, boundary: .neighbours(.async(belong)))
+        Async.Sequence.Chunk(base: self, belong: belong)
     }
 
     @inlinable
@@ -194,11 +195,11 @@ extension AsyncSequence {
             base: Async.Sequence.Chunk(
                 base: Async.Sequence.Map(
                     base: self,
-                    transform: .syncThrowing { (element: Element) throws(Failure) -> (Key, Element) in (try key(element), element) }
+                    transform: { (element: Element) throws(Failure) -> (Key, Element) in (try key(element), element) }
                 ),
-                boundary: .neighbours(.sync { $0.0 == $1.0 })
+                belong: { (first: (Key, Element), second: (Key, Element)) throws(Failure) -> Bool in first.0 == second.0 }
             ),
-            transform: .sync { chunk in (chunk[0].0, chunk.map { $0.1 }) }
+            transform: { chunk in (chunk[0].0, chunk.map { $0.1 }) }
         )
     }
 
@@ -212,11 +213,11 @@ extension AsyncSequence {
             base: Async.Sequence.Chunk(
                 base: Async.Sequence.Map(
                     base: self,
-                    transform: .asyncThrowing { (element: Element) async throws(Failure) -> (Key, Element) in (try await key(element), element) }
+                    transform: { (element: Element) async throws(Failure) -> (Key, Element) in (try await key(element), element) }
                 ),
-                boundary: .neighbours(.sync { $0.0 == $1.0 })
+                belong: { (first: (Key, Element), second: (Key, Element)) throws(Failure) -> Bool in first.0 == second.0 }
             ),
-            transform: .sync { chunk in (chunk[0].0, chunk.map { $0.1 }) }
+            transform: { chunk in (chunk[0].0, chunk.map { $0.1 }) }
         )
     }
 
@@ -243,7 +244,7 @@ extension AsyncSequence {
     ) -> Async.Sequence.Map<Async.Sequence.Failing<Self, Either<Failure, E>>, Output> {
         Async.Sequence.Map(
             base: failure(map: Either.left),
-            transform: .syncThrowing { (element: Element) throws(Either<Failure, E>) -> Output in
+            transform: { (element: Element) throws(Either<Failure, E>) -> Output in
                 do throws(E) { return try transform(element) } catch { throw .right(error) }
             }
         )
@@ -255,7 +256,7 @@ extension AsyncSequence {
     ) -> Async.Sequence.Map<Async.Sequence.Failing<Self, Either<Failure, E>>, Output> {
         Async.Sequence.Map(
             base: failure(map: Either.left),
-            transform: .asyncThrowing { (element: Element) async throws(Either<Failure, E>) -> Output in
+            transform: { (element: Element) async throws(Either<Failure, E>) -> Output in
                 do throws(E) { return try await transform(element) } catch { throw .right(error) }
             }
         )
@@ -267,7 +268,7 @@ extension AsyncSequence {
     ) -> Async.Sequence.Filter<Async.Sequence.Failing<Self, Either<Failure, E>>> {
         Async.Sequence.Filter(
             base: failure(map: Either.left),
-            predicate: .syncThrowing { (element: Element) throws(Either<Failure, E>) -> Bool in
+            isIncluded: { (element: Element) throws(Either<Failure, E>) -> Bool in
                 do throws(E) { return try isIncluded(element) } catch { throw .right(error) }
             }
         )
@@ -279,7 +280,7 @@ extension AsyncSequence {
     ) -> Async.Sequence.Filter<Async.Sequence.Failing<Self, Either<Failure, E>>> {
         Async.Sequence.Filter(
             base: failure(map: Either.left),
-            predicate: .asyncThrowing { (element: Element) async throws(Either<Failure, E>) -> Bool in
+            isIncluded: { (element: Element) async throws(Either<Failure, E>) -> Bool in
                 do throws(E) { return try await isIncluded(element) } catch { throw .right(error) }
             }
         )
@@ -292,7 +293,7 @@ extension AsyncSequence {
         Async.Sequence.Compact(
             base: Async.Sequence.Map(
                 base: failure(map: Either.left),
-                transform: .syncThrowing { (element: Element) throws(Either<Failure, E>) -> Output? in
+                transform: { (element: Element) throws(Either<Failure, E>) -> Output? in
                     do throws(E) { return try transform(element) } catch { throw .right(error) }
                 }
             )
@@ -306,7 +307,7 @@ extension AsyncSequence {
         Async.Sequence.Compact(
             base: Async.Sequence.Map(
                 base: failure(map: Either.left),
-                transform: .asyncThrowing { (element: Element) async throws(Either<Failure, E>) -> Output? in
+                transform: { (element: Element) async throws(Either<Failure, E>) -> Output? in
                     do throws(E) { return try await transform(element) } catch { throw .right(error) }
                 }
             )

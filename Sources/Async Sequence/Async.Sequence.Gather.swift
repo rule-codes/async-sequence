@@ -1,7 +1,7 @@
 #if !hasFeature(Embedded)
 
     import Async_Semaphore
-    package import Cardinal
+    public import Cardinal
     public import _Concurrency
 
     extension Async.Sequence {
@@ -37,6 +37,19 @@
     }
 
     extension Async.Sequence.Gather where Output == [Base.Element] {
+        public init<Signal: AsyncSequence & Sendable>(
+            base: Base,
+            count: Cardinal? = nil,
+            until signal: Signal
+        ) where Signal.Failure == Base.Failure {
+            self.init(
+                base: base,
+                limit: Async.Sequence.Limit<ContinuousClock.Instant>?.none,
+                until: signal,
+                add: Self.piece(of: count)
+            )
+        }
+
         package static func piece(
             of count: Cardinal?
         ) -> @Sendable (inout Output?, Base.Element) async -> Bool {

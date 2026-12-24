@@ -1,3 +1,4 @@
+public import Cardinal
 public import _Concurrency
 
 extension Async.Sequence {
@@ -12,6 +13,21 @@ extension Async.Sequence {
         init(base: Base, boundary: Boundary) {
             self.base = base
             self.boundary = boundary
+        }
+
+        @inlinable
+        public init(base: Base, count: Cardinal) {
+            self.init(base: base, boundary: .count(Int(clamping: Swift::max(.one, count))))
+        }
+
+        @inlinable
+        public init(base: Base, belong: @escaping (Base.Element, Base.Element) throws(Base.Failure) -> Bool) {
+            self.init(base: base, boundary: .neighbours(.sync(belong)))
+        }
+
+        @inlinable
+        public init(base: Base, belong: @escaping (Base.Element, Base.Element) async throws(Base.Failure) -> Bool) {
+            self.init(base: base, boundary: .neighbours(.async(belong)))
         }
     }
 }

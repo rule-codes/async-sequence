@@ -5,8 +5,8 @@ extension Async.Sequence {
         @usableFromInline
         let base: Base
 
-        @usableFromInline
-        init(base: Base) {
+        @inlinable
+        public init(base: Base) {
             self.base = base
         }
     }
