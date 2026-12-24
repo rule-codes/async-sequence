@@ -85,6 +85,29 @@ extension `Async.Sequence.Agreement Tests` {
         }
 
         @Test
+        func `transduced`() async {
+            let pairs = Async.Sequence.Transducer<Int, Int?, Int>(
+                initial: { nil },
+                step: { element, held in
+                    guard let first = held.take() else {
+                        held = element
+                        return []
+                    }
+                    return [first, element, first + element]
+                },
+                complete: { held in held.map { [$0, -1] } ?? [] }
+            )
+            let whole: ([Int]) -> [Int] = { values in
+                stride(from: 0, to: values.indices.last ?? 0, by: 2).flatMap { [values[$0], values[$0 + 1], values[$0] + values[$0 + 1]] }
+            }
+            await agreement(
+                { $0.transduced(by: pairs) },
+                with: { values in whole(values) + values.suffix(values.count % 2).flatMap { [$0, -1] } },
+                failing: whole
+            )
+        }
+
+        @Test
         func `concatenated`() async {
             await agreement({ $0.concatenated(with: Steps([8, 9])) }, with: { $0 + [8, 9] }, failing: { $0 })
             await agreement({ Steps([8, 9]).concatenated(with: $0) }, with: { [8, 9] + $0 })

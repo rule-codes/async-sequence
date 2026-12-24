@@ -221,6 +221,15 @@ extension AsyncSequence {
     }
 
     @inlinable
+    public func transduced<State, Output>(
+        by transducer: Async.Sequence.Transducer<Element, State, Output>
+    )
+        -> Async.Sequence.Transduction<Self, State, Output>
+    {
+        Async.Sequence.Transduction(base: self, transducer: transducer)
+    }
+
+    @inlinable
     public var distinct: Async.Sequence.Distinct<Self> {
         Async.Sequence.Distinct(base: self)
     }

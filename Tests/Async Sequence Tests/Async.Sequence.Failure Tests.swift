@@ -29,6 +29,22 @@ extension `Async.Sequence.Failure Tests` {
     }
 
     @Suite(.timeLimit(.minutes(1)))
+    struct `A sequence whose type is hidden keeps its failure type` {
+        @Test
+        func `The error of the hidden source comes out after its elements`() async {
+            let hidden: any AsyncSequence<Int, Fault> = Steps([1, 2, 3], failing: 2)
+            var values: [Int] = []
+            var failures: [Fault] = []
+            do throws(Fault) {
+                for try await value in hidden { values.append(value) }
+            } catch {
+                failures.append(error)
+            }
+            #expect(values == [1, 2] && failures == [.upstream])
+        }
+    }
+
+    @Suite(.timeLimit(.minutes(1)))
     struct `A closure's error is in the failure type and ends the sequence` {
         @Test
         func `Over a source that cannot fail it is the closure's own error`() async {

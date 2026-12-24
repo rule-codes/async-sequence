@@ -63,6 +63,14 @@
             Async.Sequence.Latest(base: self, other: other)
         }
 
+        @inlinable
+        public func sampled<Trigger: AsyncSequence & Sendable>(
+            on trigger: Trigger
+        ) -> Async.Sequence.Map<Async.Sequence.Latest<Trigger, Self>, Element>
+        where Trigger.Element: Sendable, Trigger.Failure == Failure {
+            Async.Sequence.Map(base: trigger.latest(from: self), transform: .sync { $0.1 })
+        }
+
         public func chunked<Signal: AsyncSequence & Sendable>(
             count: Cardinal? = nil,
             until signal: Signal

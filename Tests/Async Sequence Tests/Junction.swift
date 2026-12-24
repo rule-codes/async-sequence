@@ -5,6 +5,7 @@ enum Junction: CaseIterable, Sendable {
     case zip
     case combine
     case latest
+    case sample
     case `switch`
 }
 
@@ -37,7 +38,7 @@ struct Joined: AsyncSequence {
 extension Junction {
     func ready(_ first: Driven<Int>, _ second: Driven<Int>) {
         second.control.give(.value(2))
-        guard self == .latest else { return first.control.give(.value(1)) }
+        guard self == .latest || self == .sample else { return first.control.give(.value(1)) }
         Task {
             await second.control.pulled(2)
             first.control.give(.value(1))
@@ -50,6 +51,7 @@ extension Junction {
         case .zip: Joined(first.zipped(with: second)) { [$0.0, $0.1] }
         case .combine: Joined(first.combined(with: second)) { [$0.0, $0.1] }
         case .latest: Joined(first.latest(from: second)) { [$0.0, $0.1] }
+        case .sample: Joined(second.sampled(on: first)) { [$0] }
         case .switch: Joined(second.switching { _ in first }) { [$0] }
         }
     }

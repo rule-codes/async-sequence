@@ -128,6 +128,21 @@
             await Self.record("Async.Sequence.Scan.Iterator.next(isolation:)", expected: 0) {
                 Benchmark.consume(await scanIterator.next())
             }
+            let transducer = Async.Sequence.Transducer<Int, Int, Int>(
+                initial: { 0 },
+                step: { element, sum in
+                    sum += element
+                    return []
+                },
+                complete: { _ in [] }
+            )
+            Self.record("AsyncSequence.transduced(by:)", expected: 0) { Benchmark.consume(base.transduced(by: transducer)) }
+            let transduction = base.transduced(by: transducer)
+            Self.record("Async.Sequence.Transduction.makeAsyncIterator()", expected: 0) { Benchmark.consume(transduction.makeAsyncIterator()) }
+            var transductionIterator = transduction.makeAsyncIterator()
+            await Self.record("Async.Sequence.Transduction.Iterator.next(isolation:)", expected: 0) {
+                Benchmark.consume(await transductionIterator.next())
+            }
             let elements = (0..<3).async
             Self.record("Async.Sequence.Elements.makeAsyncIterator()", expected: 0) { Benchmark.consume(elements.makeAsyncIterator()) }
             var elementsIterator = elements.makeAsyncIterator()

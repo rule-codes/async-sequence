@@ -19,7 +19,7 @@ let package = Package(
         .trait(name: "Clock", description: "Async Sequence Clock: operators that depend on time, over Clock")
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: [.trait(name: "Clock", condition: .when(traits: ["Clock"])), "Deque", "Dictionary", "Semaphore"]),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Deque", "Dictionary", "Semaphore"]),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
@@ -56,7 +56,6 @@ let package = Package(
             dependencies: [
                 .product(name: "Async", package: "async"),
                 .product(name: "Async Broadcast", package: "async"),
-                .product(name: "Async Stream", package: "async", condition: .when(traits: ["Clock"])),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
                 .product(name: "Either", package: "either"),
