@@ -1,6 +1,15 @@
 internal import Async_Sequence
 import Testing
 
+#if Clock
+    internal import Async_Sequence_Clock
+
+    extension AsyncSequence {
+        fileprivate func debounced<Timer: Clock.`Protocol`>(for pause: Timer.Duration, clock: Timer) -> Mine<Element> { Mine() }
+        fileprivate func chunked<Timer: Clock.`Protocol`>(for stretch: Timer.Duration, clock: Timer) -> Mine<[Element]> { Mine() }
+    }
+#endif
+
 private struct Mine<Value> {}
 
 extension AsyncSequence {
@@ -36,6 +45,17 @@ struct `Async.Sequence.Coexistence Tests` {
         let set = try await Set(plain)
         #expect(set.isEmpty)
     }
+
+    #if Clock
+        @Test
+        func `a user's own helpers over a clock are not ambiguous`() {
+            let plain = AsyncStream<Int> { $0.finish() }
+            let debounced = plain.debounced(for: .seconds(1), clock: ContinuousClock())
+            let chunked = plain.chunked(for: .seconds(1), clock: ContinuousClock())
+            #expect(type(of: debounced) == Mine<Int>.self)
+            #expect(type(of: chunked) == Mine<[Int]>.self)
+        }
+    #endif
 
     @Test
     func `map stays the standard library's`() {

@@ -49,6 +49,8 @@ let package = Package(
                 .product(name: "Async Broadcast", package: "async"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Either", package: "either"),
+                .target(name: "Async Sequence Clock", condition: .when(traits: ["Clock"])),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
             ],
             path: "Sources/Async Sequence Operators"
         ),
