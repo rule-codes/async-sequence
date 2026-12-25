@@ -2,9 +2,9 @@
 
     extension Async.Sequence.Switch {
         enum Step: Sendable {
-            case arrived(Async.Sequence.Signal<Segment, Never>?)
-            case ended(Base.Failure?)
-            case settled(Turn, Base.Failure?)
+            case arrived(Segment)
+            case failed(Base.Failure)
+            case settled(Base.Failure?)
         }
     }
 

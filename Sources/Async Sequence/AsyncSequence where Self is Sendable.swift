@@ -6,14 +6,14 @@
     extension AsyncSequence where Self: Sendable {
 
         func drain(
-            at demand: Async.Semaphore,
+            at demand: Async.Semaphore? = nil,
             _ deliver: (Element) async -> Void,
             ended: () -> Void
         ) async -> Failure? {
             var iterator = makeAsyncIterator()
             do throws(Failure) {
                 while true {
-                    do throws(Async.Semaphore.Error) { try await demand.wait() } catch { return nil }
+                    do throws(Async.Semaphore.Error) { try await demand?.wait() } catch { return nil }
                     let element = try await iterator.next(isolation: #isolation)
                     if Task.isCancelled { return nil }
                     guard let element else { break }

@@ -81,7 +81,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Async.Sequence.Map.Element` (typealias)
 - `Async.Sequence.Map.Iterator` (struct)
 - `Async.Sequence.Merge` (struct)
-- `Async.Sequence.Merge.Element` (typealias)
 - `Async.Sequence.Merge.Iterator` (struct)
 - `Async.Sequence.Once` (struct)
 - `Async.Sequence.Once.Iterator` (struct)

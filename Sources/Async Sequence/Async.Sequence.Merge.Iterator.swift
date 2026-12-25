@@ -7,11 +7,11 @@
         // swift-linter:disable:next domain nesting depth
         // REASON: an operator's iterator is the AsyncIteratorProtocol half of the AsyncSequence it is nested in.
         public struct Iterator {
-            let base: Async.Sequence.Merge<First, Second>
-            var feed: Async.Sequence.Feed<First.Element, First.Failure>?
+            let base: Async.Sequence.Merge<Element, Failure>
+            var feed: Async.Sequence.Feed<Element, Failure>?
             var taken: Async.Semaphore?
 
-            init(base: Async.Sequence.Merge<First, Second>) {
+            init(base: Async.Sequence.Merge<Element, Failure>) {
                 self.base = base
             }
         }
@@ -20,7 +20,7 @@
     extension Async.Sequence.Merge.Iterator: AsyncIteratorProtocol {
         public mutating func next(
             isolation actor: isolated (any Actor)? = #isolation
-        ) async throws(First.Failure) -> First.Element? {
+        ) async throws(Failure) -> Element? {
             let feed = self.feed ?? base.start()
             self.feed = feed
             taken?.signal()

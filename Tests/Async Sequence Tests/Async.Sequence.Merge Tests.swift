@@ -31,6 +31,23 @@ struct `Async.Sequence.Merge Tests` {
     }
 
     @Test
+    func `Three sources are joined as one, until the last has ended`() async throws {
+        let (first, second, third) = (Driven<Int>(), Driven<Int>(), Driven<Int>())
+        var iterator = first.merged(with: second, third).makeAsyncIterator()
+        third.control.give(.value(3))
+        #expect(try await iterator.next() == 3)
+        third.control.give(.end)
+        second.control.give(.value(2))
+        #expect(try await iterator.next() == 2)
+        second.control.give(.end)
+        first.control.give(.value(1))
+        #expect(try await iterator.next() == 1)
+        first.control.give(.end)
+        #expect(try await iterator.next() == nil)
+        #expect(first.control.running == 0 && second.control.running == 0 && third.control.running == 0)
+    }
+
+    @Test
     func `Each source keeps its order and none is lost`() async {
         let outcome = await Outcome<Int, Never>(Produce(Array(0..<500)).merged(with: Produce(Array(500..<1000))))
         #expect(outcome.values.filter { $0 < 500 } == Array(0..<500))

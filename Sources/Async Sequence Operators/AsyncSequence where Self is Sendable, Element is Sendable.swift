@@ -22,9 +22,17 @@
 
         public func merged<Other: AsyncSequence & Sendable>(
             with other: Other
-        ) -> Async.Sequence.Merge<Self, Other>
+        ) -> Async.Sequence.Merge<Element, Failure>
         where Other.Element == Element, Other.Failure == Failure {
             Async.Sequence.Merge(first: self, second: other)
+        }
+
+        public func merged<Second: AsyncSequence & Sendable, Third: AsyncSequence & Sendable>(
+            with second: Second,
+            _ third: Third
+        ) -> Async.Sequence.Merge<Element, Failure>
+        where Second.Element == Element, Second.Failure == Failure, Third.Element == Element, Third.Failure == Failure {
+            Async.Sequence.Merge(first: self, second: second, third: third)
         }
 
         public func zipped<Other: AsyncSequence & Sendable>(

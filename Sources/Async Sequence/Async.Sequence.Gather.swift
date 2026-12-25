@@ -29,8 +29,10 @@
         ) where Signal.Failure == Base.Failure {
             let round = Round(base: base, limit: limit, add: add)
             self.run = { outlet in
-                await round.run(into: outlet) { arrivals in
-                    await arrivals.forward(signal, at: Async.Semaphore(capacity: .one)) { _ in .signal }
+                await round.run(into: outlet) { tray in
+                    guard let error = await signal.drain({ _ in await tray.flush() }, ended: {}) else { return false }
+                    await tray.end(error)
+                    return true
                 }
             }
         }

@@ -29,41 +29,42 @@
         func run(
             into outlet: Async.Sequence.Outlet<Segment.Element, Base.Failure>
         ) async {
-            let ends = Async.Channel<Async.Sequence.Signal<Segment, Never>, Never>.unbounded()
-            let segments = Async.Sequence.Outlet<Segment, Never>(ends.sender)
-            let arrivals = ends.receiver.share()
-            let arrival: @Sendable () async -> Step = {
-                do throws(Async.Channel<Async.Sequence.Signal<Segment, Never>, Never>.Interruption) {
-                    return .arrived(try await arrivals.next())
-                } catch { return .arrived(nil) }
-            }
-            await withTaskGroup(of: Step.self) { group in
+            let ends = Async.Channel<Async.Sequence.Signal<Step, Never>, Never>.unbounded()
+            let steps = Async.Sequence.Outlet<Step, Never>(ends.sender)
+            let receiver = ends.receiver.share()
+            await withTaskGroup(of: Void.self) { group in
                 group.addTask { [base, transform] in
-                    .ended(await segments.forward(base, at: Async.Semaphore(capacity: .one), transform))
+                    let demand = Async.Semaphore(capacity: .one)
+                    guard let error = await steps.forward(base, at: demand, { .arrived(await transform($0)) }) else { return }
+                    steps.offer(.value(.failed(error), demand))
                 }
-                group.addTask { await arrival() }
                 var newest: Turn?
+                defer {
+                    newest?.end()
+                    group.cancelAll()
+                }
                 var isEnded = false
-                for await step in group {
-                    switch step {
-                    case .arrived(.value(let segment, let demand)):
+                while true {
+                    let signal: Async.Sequence.Signal<Step, Never>?
+                    do throws(Async.Channel<Async.Sequence.Signal<Step, Never>, Never>.Interruption) {
+                        signal = try await receiver.next()
+                    } catch { return }
+                    switch signal {
+                    case .value(.arrived(let segment), let demand):
                         newest?.end()
-                        let turn = Turn(segment, into: outlet)
-                        newest = turn
-                        group.addTask { .settled(turn, await turn.settled()) }
-                        group.addTask { await arrival() }
+                        newest = Turn(segment, into: outlet, reporting: steps)
                         demand.signal()
 
-                    case .arrived: continue
-
-                    case .ended(let error?), .settled(_, let error?):
+                    case .value(.failed(let error), _), .value(.settled(let error?), _):
                         outlet.offer(.over(error))
-                        group.cancelAll()
+                        return
 
-                    case .ended(nil): isEnded = true
+                    case .value(.settled(nil), let demand):
+                        if demand === newest?.demand { newest = nil }
 
-                    case .settled(let turn, nil):
-                        if turn.demand === newest?.demand { newest = nil }
+                    case .end: isEnded = true
+
+                    case .over, nil: return
                     }
                     if isEnded, newest == nil { outlet.offer(.over(nil)) }
                 }
