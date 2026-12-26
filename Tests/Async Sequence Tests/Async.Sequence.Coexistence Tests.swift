@@ -19,7 +19,7 @@ extension AsyncSequence {
     fileprivate func chunked(count: Int) -> Mine<[Element]> { Mine() }
 }
 
-extension Sequence {
+extension Swift.Sequence {
     fileprivate var async: Mine<Element> { Mine() }
 }
 
