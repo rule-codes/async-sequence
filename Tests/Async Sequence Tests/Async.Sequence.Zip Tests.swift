@@ -39,6 +39,13 @@ struct `Async.Sequence.Zip Tests` {
     }
 
     @Test
+    func `A failure of the third of three sources ends the whole with it`() async {
+        let third = Driven<Bool>(.failure("third"))
+        let outcome = await Outcome(Driven<Int>(.value(1)).zipped(with: Driven<String>(.value("a")), third))
+        #expect(outcome.values.isEmpty && outcome.failures == [.failed("third")] && outcome.late == 0)
+    }
+
+    @Test
     func `Any number of sources, each with its failure mapped to one type`() async {
         let zipped = Async.Sequence.Zip(
             Driven<Int>(.value(1), .value(2)).source { $0 },

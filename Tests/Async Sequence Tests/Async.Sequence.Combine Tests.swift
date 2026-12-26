@@ -49,6 +49,13 @@ struct `Async.Sequence.Combine Tests` {
         await second.control.idle()
     }
 
+    @Test(arguments: [0, 1, 2])
+    func `A failure of any of three sources ends the whole with it`(place: Int) async {
+        let sources = (0..<3).map { Driven<Int>($0 == place ? .failure("source \($0)") : .value($0)) }
+        let outcome = await Outcome(sources[0].combined(with: sources[1], sources[2]))
+        #expect(outcome.values.isEmpty && outcome.failures == [.failed("source \(place)")] && outcome.late == 0)
+    }
+
     @Test
     func `Four sources through the initializer`() async {
         let one = { (value: Int) in Driven<Int>(.value(value), .end).source { $0 } }

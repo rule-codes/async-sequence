@@ -81,6 +81,79 @@ extension `Async.Sequence.Failure Tests` {
         }
 
         @Test
+        func `Over a source that cannot fail, a closure that awaits has its own error`() async {
+            let source = Produce([2, 4, 5, 6])
+            let filtered = await Outcome<Int, Refusal>(source.filter { value async throws(Refusal) -> Bool in try await later(value) > 1 })
+            #expect(filtered.values == [4] && filtered.failures == [.refused] && filtered.late == 0)
+            let compacted = await Outcome<Int, Refusal>(
+                source.compactMap { value async throws(Refusal) -> Int? in try await later(value) > 1 ? value : nil }
+            )
+            #expect(compacted.values == [4] && compacted.failures == [.refused] && compacted.late == 0)
+            let flat = await Outcome<Int, Refusal>(
+                source.flatMap { value async throws(Refusal) -> Produce<Int> in Produce([try await later(value)]) }
+            )
+            #expect(flat.values == [1, 2] && flat.failures == [.refused] && flat.late == 0)
+        }
+
+        @Test
+        func `Over a source with another error, a closure that awaits ends with either of the two`() async {
+            typealias Two = Either<Fault, Refusal>
+            let filtered = await Outcome<Int, Two>(
+                Steps([2, 5, 6]).filter { value async throws(Refusal) -> Bool in try await later(value) > 0 }
+            )
+            #expect(filtered.values == [2] && filtered.failures == [.right(.refused)] && filtered.late == 0)
+            let compacted = await Outcome<Int, Two>(
+                Steps([2, 5, 6]).compactMap { value async throws(Refusal) -> Int? in try await later(value) }
+            )
+            #expect(compacted.values == [1] && compacted.failures == [.right(.refused)] && compacted.late == 0)
+            typealias Three = Either<Either<Fault, Refusal>, Fault>
+            let flat = await Outcome<Int, Three>(
+                Steps([2, 5]).flatMap { value async throws(Refusal) -> Steps<Int> in Steps([try await later(value)]) }
+            )
+            #expect(flat.values == [1] && flat.failures == [.left(.right(.refused))] && flat.late == 0)
+        }
+
+        @Test
+        func `The source's own error comes out of a filter and a compact map whose closure can fail`() async {
+            typealias Two = Either<Fault, Refusal>
+            let filtered = await Outcome<Int, Two>(
+                Steps([2, 4], failing: 1).filter { value throws(Refusal) in try half(value) > 0 }
+            )
+            #expect(filtered.values == [2] && filtered.failures == [.left(.upstream)] && filtered.late == 0)
+            let awaited = await Outcome<Int, Two>(
+                Steps([2, 4], failing: 1).filter { value async throws(Refusal) -> Bool in try await later(value) > 0 }
+            )
+            #expect(awaited.values == [2] && awaited.failures == [.left(.upstream)] && awaited.late == 0)
+            let compacted = await Outcome<Int, Two>(
+                Steps([2, 4], failing: 1).compactMap { value throws(Refusal) -> Int? in try half(value) }
+            )
+            #expect(compacted.values == [1] && compacted.failures == [.left(.upstream)] && compacted.late == 0)
+            let compactedLater = await Outcome<Int, Two>(
+                Steps([2, 4], failing: 1).compactMap { value async throws(Refusal) -> Int? in try await later(value) }
+            )
+            #expect(compactedLater.values == [1] && compactedLater.failures == [.left(.upstream)] && compactedLater.late == 0)
+        }
+
+        @Test
+        func `flatMap over segments with another error tells the two apart`() async {
+            typealias Two = Either<Fault, Feed.Fault>
+            let flat = await Outcome<Int, Two>(Steps([1, 2]).flatMap { Feed([$0], then: .failure) })
+            #expect(flat.values == [1] && flat.failures == [.right(.upstream)] && flat.late == 0)
+            let awaited = await Outcome<Int, Two>(
+                Steps([1, 2], failing: 1).flatMap { (value: Int) async -> Feed in Feed([value], then: .end) }
+            )
+            #expect(awaited.values == [1] && awaited.failures == [.left(.upstream)] && awaited.late == 0)
+        }
+
+        @Test
+        func `flatMap over a source that cannot fail keeps the error of a segment a closure that awaits gave`() async {
+            let flat = await Outcome<Int, Fault>(
+                Produce([1, 2]).flatMap { (value: Int) async -> Steps<Int> in Steps([value], failing: 1) }
+            )
+            #expect(flat.values == [1] && flat.failures == [.upstream] && flat.late == 0)
+        }
+
+        @Test
         func `A closure that cannot fail keeps the source's own error, also over a source written in place`() async {
             let mapped = Steps([2, 5], failing: 1).map { $0 * 2 }
             #expect(type(of: mapped) == Async.Sequence.Map<Steps<Int>, Int>.self)

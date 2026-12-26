@@ -61,6 +61,12 @@ extension `Async.Sequence.Agreement Tests` {
         func `compactMap and compacted`() async {
             await agreement({ $0.compactMap { $0 > 1 ? "\($0)" : nil } }, with: { $0.compactMap { $0 > 1 ? "\($0)" : nil } })
             await agreement({ $0.map { $0 > 1 ? $0 : nil }.compacted() }, with: { $0.filter { $0 > 1 } })
+            await agreement(
+                { source -> Async.Sequence.Compact<Async.Sequence.Map<Steps<Int>, Int?>, Int> in
+                    source.compactMap { (value: Int) async -> Int? in await Self.later(value > 1 ? value : nil) }
+                },
+                with: { $0.filter { $0 > 1 } }
+            )
         }
 
         @Test
@@ -70,6 +76,22 @@ extension `Async.Sequence.Agreement Tests` {
             await agreement({ $0.flatMap { Array(repeating: $0, count: $0 % 3).async } }, with: model)
             await agreement({ $0.map { Steps(Array(repeating: $0, count: $0 % 3)) }.joined() }, with: model)
             await agreement({ $0.map { Array(repeating: $0, count: $0 % 3).async }.joined() }, with: model)
+            await agreement(
+                { source -> Async.Sequence.Join<Async.Sequence.Map<Steps<Int>, Steps<Int>>> in
+                    source.flatMap { (value: Int) async -> Steps<Int> in await Self.later(Steps(Array(repeating: value, count: value % 3))) }
+                },
+                with: model
+            )
+            await agreement(
+                {
+                    source
+                        -> Async.Sequence.Join<
+                            Async.Sequence.Map<Async.Sequence.Map<Steps<Int>, Produce<Int>>, Async.Sequence.Failing<Produce<Int>, Steps<Int>.Fault>>
+                        > in
+                    source.flatMap { (value: Int) async -> Produce<Int> in await Self.later(Produce(Array(repeating: value, count: value % 3))) }
+                },
+                with: model
+            )
         }
 
         @Test
