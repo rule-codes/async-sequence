@@ -23,3 +23,7 @@ extension Async.Sequence.Once.Iterator: AsyncIteratorProtocol {
         return element
     }
 }
+
+extension Async.Sequence.Once.Iterator: Swift.Sendable where Element: Swift.Sendable, Failure: Swift.Sendable {}
+extension Async.Sequence.Once.Iterator: Swift.Equatable where Element: Swift.Equatable, Failure: Swift.Equatable {}
+extension Async.Sequence.Once.Iterator: Swift.Hashable where Element: Swift.Hashable, Failure: Swift.Hashable {}
