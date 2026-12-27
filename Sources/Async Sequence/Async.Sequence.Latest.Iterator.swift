@@ -9,7 +9,7 @@
             let base: Async.Sequence.Latest<Base, Other>
             var newest: Async.Sequence.Newest<Other.Element>?
             var feed: Async.Sequence.Feed<Base.Element, Base.Failure>?
-            var taken: Async.Sequence.Demand?
+            var taken: (any Async.Sequence.Demand)?
 
             init(base: Async.Sequence.Latest<Base, Other>) {
                 self.base = base
@@ -26,7 +26,7 @@
             let feed = self.feed ?? base.start(newest)
             self.feed = feed
             while true {
-                taken?.permit.signal()
+                taken?.signal()
                 taken = nil
                 let signal = try await feed.next()
                 newest.advance()

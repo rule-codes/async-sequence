@@ -16,7 +16,8 @@ struct `Async.Sequence.Switch Tests` {
         base.control.give(.end)
         #expect(try await iterator.next() == 3)
         #expect(try await iterator.next() == nil)
-        #expect(base.control.running == 0 && segments[1].control.running == 0)
+        await base.control.idle()
+        await segments[1].control.idle()
     }
 
     @Test

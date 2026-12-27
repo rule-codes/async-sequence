@@ -59,13 +59,12 @@
             }
         }
 
-        func leave(_ broadcast: Async.Broadcast<Base.Element, Base.Failure>) {
+        func leave() {
             let task = run.withLock { run -> Task<Void, Never>? in
-                guard var current = run, current.broadcast === broadcast else { return nil }
-                current.readers -= 1
-                let isLeft = current.readers == 0 && !broadcast.isFinished
-                run = isLeft ? nil : current
-                return isLeft ? current.task : nil
+                run?.readers -= 1
+                guard run?.readers == 0, run?.broadcast.isFinished == false else { return nil }
+                defer { run = nil }
+                return run?.task
             }
             task?.cancel()
         }

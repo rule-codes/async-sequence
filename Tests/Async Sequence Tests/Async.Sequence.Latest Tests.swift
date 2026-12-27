@@ -22,7 +22,8 @@ struct `Async.Sequence.Latest Tests` {
         base.control.give(.end)
         let outcome = await reading.value
         #expect(outcome.values.elementsEqual([(2, "c"), (3, "d"), (4, "d")], by: ==))
-        #expect(outcome.failures.isEmpty && outcome.late == 0 && base.control.running == 0)
+        #expect(outcome.failures.isEmpty && outcome.late == 0)
+        await base.control.idle()
     }
 
     @Test

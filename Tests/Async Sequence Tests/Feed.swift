@@ -21,6 +21,7 @@ final class Feed: AsyncSequence, Sendable {
         var waiters: [Waiter] = []
         var interrupted: Set<Int> = []
         var starts = 0
+        var asked = 0
         var given = 0
         var ended = 0
         var cancelled = 0
@@ -90,6 +91,7 @@ extension Feed.Iterator {
         isolation actor: isolated (any Actor)? = #isolation
     ) async throws(Feed.Fault) -> Int? {
         let (feed, number, position) = (visit.feed, visit.number, position)
+        feed.change { $0.asked += 1 }
         await withTaskCancellationHandler {
             await feed.reach { $0.steps.count > position || $0.interrupted.contains(number) }
         } onCancel: {

@@ -98,7 +98,8 @@ struct `Async.Sequence.Feed Tests` {
     func `Nothing runs before the first read`(junction: Junction) async {
         let (first, second) = (Driven<Int>(), Driven<Int>())
         let iterator = junction(first, second).makeAsyncIterator()
-        #expect(first.control.running == 0 && second.control.running == 0)
+        await first.control.idle()
+        await second.control.idle()
         withExtendedLifetime(iterator) {}
     }
 

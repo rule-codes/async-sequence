@@ -32,7 +32,7 @@
                             Task {
                                 let error = await other.drain(at: newest) { element in
                                     newest.arrive(element)
-                                    newest.permit.signal()
+                                    newest.signal()
                                 } ended: {
                                     outlet.offer(.end(newest))
                                 }

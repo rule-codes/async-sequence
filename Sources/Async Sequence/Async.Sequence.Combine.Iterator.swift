@@ -9,7 +9,7 @@
             let bases: (repeat Async.Sequence.Source<each Base, Failure>)
             var cells: (repeat Async.Sequence.Newest<(each Base).Element>)?
             var feed: Async.Sequence.Feed<Void, Failure>?
-            var taken: Async.Sequence.Demand?
+            var taken: (any Async.Sequence.Demand)?
             var isOver = false
 
             init(bases: (repeat Async.Sequence.Source<each Base, Failure>)) {
@@ -47,29 +47,23 @@
             let cells = self.cells ?? (repeat Async.Sequence.Newest(for: each bases))
             self.cells = cells
             var count = 0
-            for _ in repeat each cells { count += 1 }
+            repeat (each cells).tally(&count)
             let isFirst = self.feed == nil
             let feed = self.feed ?? Async.Sequence.Feed(joining: repeat each bases, into: repeat each cells, expecting: count)
             self.feed = feed
             while true {
-                taken?.permit.signal()
+                taken?.signal()
                 taken = nil
                 switch try await feed.next() {
                 case .value(_, let demand):
                     taken = demand
                     var isChanged = false
-                    for cell in repeat each cells {
-                        if isFirst || cell === demand, cell.advance() { isChanged = true }
-                    }
+                    repeat (each cells).advance(if: isFirst || demand === (each cells), &isChanged)
                     guard isChanged else { continue }
                     do throws(Async.Sequence.Missing) { return (repeat try (each cells).current()) } catch {}
 
                 case .end(let demand):
-                    var isPossible = true
-                    for cell in repeat each cells {
-                        if cell === demand, cell.isEmpty { isPossible = false }
-                    }
-                    if !isPossible { return nil }
+                    do throws(Async.Sequence.Missing) { repeat try (each cells).end(if: demand === (each cells)) } catch { return nil }
 
                 case .over, nil: return nil
                 }

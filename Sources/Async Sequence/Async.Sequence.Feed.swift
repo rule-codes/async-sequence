@@ -36,15 +36,8 @@
                 outlet.hold(
                     Task {
                         var left = 0
-                        for _ in repeat (each Base).self { left += 1 }
-                        for (base, newest) in repeat (each base, each newest) {
-                            left -= 1
-                            if left == 0 {
-                                await outlet.join(base, into: newest)
-                            } else {
-                                outlet.hold(Task { await outlet.join(base, into: newest) })
-                            }
-                        }
+                        repeat (each newest).tally(&left)
+                        repeat await outlet.join(each base, into: each newest, left: &left)
                     }
                 )
             }
@@ -52,13 +45,28 @@
     }
 
     extension Async.Sequence.Outlet where Value == Void {
+
+        @inline(__always)
+        func join<Base: AsyncSequence & Sendable>(
+            _ source: Async.Sequence.Source<Base, Failure>,
+            into newest: Async.Sequence.Newest<Base.Element>,
+            left: inout Int
+        ) async where Base.Element: Sendable {
+            left -= 1
+            if left == 0 {
+                await join(source, into: newest)
+            } else {
+                hold(Task { await join(source, into: newest) })
+            }
+        }
+
         @inline(__always)
         func join<Base: AsyncSequence & Sendable>(
             _ source: Async.Sequence.Source<Base, Failure>,
             into newest: Async.Sequence.Newest<Base.Element>
         ) async where Base.Element: Sendable {
             let error = await source.base.drain(at: newest) { element in
-                if isComplete(after: newest.arrive(element)) { offer(.value((), newest)) } else { newest.permit.signal() }
+                if isComplete(after: newest.arrive(element)) { offer(.value((), newest)) } else { newest.signal() }
             } ended: {
                 offer(.end(newest))
             }

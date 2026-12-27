@@ -15,13 +15,10 @@
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Base.Failure) -> Base.Element? {
             guard let feed = feed.take() else { return nil }
-            while let signal = try await feed.next() {
-                guard case .value(let element, _) = signal else { continue }
-                feed.outlet.room.signal()
-                self.feed = feed
-                return element
-            }
-            return nil
+            guard case .value(let element, _) = try await feed.next() else { return nil }
+            feed.outlet.room.signal()
+            self.feed = feed
+            return element
         }
     }
 

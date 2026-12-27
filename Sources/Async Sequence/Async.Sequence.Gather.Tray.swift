@@ -12,10 +12,10 @@
             let turn = Async.Sequence.Permit()
             let due = Async.Sequence.Permit(.idle)
 
-            var held: Output?
-            var deadline: Timer.Instant?
-            var isTiming = false
-            var isOver = false
+            private var held: Output?
+            private var deadline: Timer.Instant?
+            private var isTiming = false
+            private var isOver = false
 
             init(
                 limit: Async.Sequence.Limit<Timer>?,
@@ -29,66 +29,68 @@
         }
     }
 
-    // SAFETY: each method holds the one permit of `turn` for its whole body, so one call at a time reaches the variables.
+    // SAFETY: the variables are private, and each method that reaches them holds the one permit of `turn` while it does, so one call at a time reaches the variables.
     extension Async.Sequence.Gather.Tray: @unchecked Sendable where Timer: Sendable {}
 
     extension Async.Sequence.Gather.Tray {
         func take(_ element: Base.Element) async {
-            guard await turn.granted() else { return }
-            defer { turn.signal() }
-            guard !isOver, !Task.isCancelled else { return }
-            if isPast(deadline) { await give() }
-            guard limit?.measure != .rest || deadline == nil || isPast(deadline) else { return }
-            let isNew = held == nil
-            var output = held.take()
-            let isFull = await add(&output, element)
-            held = output
-            if isNew || limit?.measure == .pause { deadline = limit?.deadline }
-            if isFull { await give() }
-            if held != nil, deadline != nil, !isTiming {
-                isTiming = true
-                due.signal()
+            if await turn.granted() {
+                defer { turn.signal() }
+                if !isOver, !Task.isCancelled {
+                    if isPast(deadline) { await give() }
+                    guard limit?.measure != .rest || deadline == nil || isPast(deadline) else { return }
+                    let isNew = held == nil
+                    var output = held.take()
+                    let isFull = await add(&output, element)
+                    held = output
+                    if isNew || limit?.measure == .pause { deadline = limit?.deadline }
+                    if isFull { await give() }
+                    if held != nil, deadline != nil, !isTiming {
+                        isTiming = true
+                        due.signal()
+                    }
+                }
             }
         }
 
         func flush() async {
-            guard await turn.granted() else { return }
-            defer { turn.signal() }
-            guard !isOver, !Task.isCancelled else { return }
-            await give()
+            if await turn.granted() {
+                defer { turn.signal() }
+                if !isOver, !Task.isCancelled { await give() }
+            }
         }
 
         func end(_ error: Base.Failure?) async {
-            guard await turn.granted() else { return }
-            defer { turn.signal() }
-            guard !isOver, !Task.isCancelled else { return }
-            if error == nil { await give() }
-            held = nil
-            isOver = true
-            outlet.finish(error)
+            if await turn.granted() {
+                defer { turn.signal() }
+                if !isOver, !Task.isCancelled {
+                    if error == nil { await give() }
+                    held = nil
+                    isOver = true
+                    outlet.finish(error)
+                }
+            }
         }
 
         func awaited() async -> Timer.Instant? {
-            guard await turn.granted() else { return nil }
-            defer { turn.signal() }
-            guard !isOver, held != nil, let deadline else {
-                isTiming = false
-                return nil
+            var awaited: Timer.Instant?
+            if await turn.granted() {
+                defer { turn.signal() }
+                if held != nil { awaited = deadline }
+                isTiming = awaited != nil
             }
-            return deadline
+            return awaited
         }
 
         func ring() async {
-            guard await turn.granted() else { return }
-            defer { turn.signal() }
-            guard !isOver, !Task.isCancelled else { return }
-            if isPast(deadline) { await give() }
+            if await turn.granted() {
+                defer { turn.signal() }
+                if !isOver, !Task.isCancelled, isPast(deadline) { await give() }
+            }
         }
 
         private func give() async {
-            guard let output = held.take() else { return }
-            guard await outlet.room.granted() else { return }
-            outlet.offer(.value(output))
+            if let output = held.take(), await outlet.room.granted() { outlet.offer(.value(output)) }
         }
 
         private func isPast(_ deadline: Timer.Instant?) -> Bool {

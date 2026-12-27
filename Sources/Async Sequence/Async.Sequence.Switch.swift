@@ -35,7 +35,7 @@
             let steps = Async.Sequence.Outlet<Step, Never>()
             steps.hold(
                 Task { [base, transform] in
-                    let demand = Async.Sequence.Demand()
+                    let demand = Async.Sequence.Request()
                     guard let error = await steps.forward(base, at: demand, { .arrived(await transform($0)) }) else { return }
                     steps.offer(.value(.failed(error), demand))
                 }
@@ -51,7 +51,7 @@
                 case .value(.arrived(let segment), let demand):
                     newest?.end()
                     newest = Turn(segment, into: outlet, reporting: steps)
-                    demand?.permit.signal()
+                    demand?.signal()
 
                 case .value(.failed(let error), _), .value(.settled(let error?), _): return outlet.finish(error)
 

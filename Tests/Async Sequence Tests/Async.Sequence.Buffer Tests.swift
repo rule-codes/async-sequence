@@ -64,7 +64,7 @@ struct `Async.Sequence.Buffer Tests` {
         reader.cancel()
         let outcome = await reader.value
         #expect(outcome.failures.isEmpty && outcome.late == 0)
-        await feed.reach { $0.cancelled == 1 }
+        await feed.reach { $0.left == 1 }
     }
 
     @Test(arguments: Self.bounds)

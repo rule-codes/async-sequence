@@ -70,12 +70,12 @@ struct `Async.Sequence.Shared Tests` {
         do {
             let shared = feed.shared(replay: 1, bound: .unbounded)
             shared.start()
-            await feed.reach { $0.given == 3 }
+            await feed.reach { $0.asked == 4 }
             var iterator = shared.makeAsyncIterator()
             #expect(await Self.next(&iterator) == 3)
             #expect(feed[\.starts] == 1 && feed[\.cancelled] == 0)
         }
-        await feed.reach { $0.cancelled == 1 }
+        await feed.reach { $0.left == 1 }
         let unread = Feed([1])
         do {
             let shared = unread.shared(bound: .unbounded)
@@ -83,7 +83,7 @@ struct `Async.Sequence.Shared Tests` {
             await unread.reach { $0.given == 1 }
             withExtendedLifetime(shared) {}
         }
-        await unread.reach { $0.cancelled == 1 }
+        await unread.reach { $0.left == 1 }
     }
 
     @Test(arguments: [(0, []), (2, [4, 5]), (9, [1, 2, 3, 4, 5])] as [(Cardinal, [Int])])
@@ -184,10 +184,35 @@ struct `Async.Sequence.Shared Tests` {
             #expect(feed[\.cancelled] == 0)
             withExtendedLifetime(second) {}
         }
-        await feed.reach { $0.cancelled == 1 }
+        await feed.reach { $0.left == 1 }
         #expect(feed[\.starts] == 1)
         feed.add(.end)
         let anew = await Outcome(shared)
         #expect(anew.values == [1, 2, 3] && anew.failures.isEmpty && feed[\.starts] == 2)
+    }
+
+    @Test
+    func `A cancelled reader gets nothing, also when an element waits for it`() async {
+        let feed = Feed([1])
+        let shared = feed.shared(replay: 1, bound: .unbounded)
+        let staying = shared.makeAsyncIterator()
+        await feed.reach { $0.asked == 2 }
+        let leaving = Ownership.Slot(shared.makeAsyncIterator())
+        let reader = Task { await Outcome(reading: leaving.take(__unchecked: ()), cancellingAfter: 0) }
+        #expect(await reader.value.values.isEmpty)
+        withExtendedLifetime(staying) {}
+    }
+
+    @Test
+    func `A source that ignores its cancellation is not read on once the last reader left`() async {
+        let base = Driven<Int>(isDeaf: true)
+        do {
+            let reader = base.shared(bound: .unbounded).makeAsyncIterator()
+            await base.control.pulled(1)
+            withExtendedLifetime(reader) {}
+        }
+        base.control.give(.value(1))
+        await base.control.stopped()
+        #expect(base.control.pulls == 1)
     }
 }

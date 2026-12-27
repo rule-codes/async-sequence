@@ -9,18 +9,28 @@
             let clock: Timer
             let missed: Missed
 
-            public init(
+            public init?(
                 every duration: Timer.Duration,
                 tolerance: Timer.Duration? = nil,
                 clock: Timer,
                 missed: Missed = .skipped
             ) {
-                precondition(duration > .zero)
+                guard duration > .zero else { return nil }
                 self.duration = duration
                 self.tolerance = tolerance
                 self.clock = clock
                 self.missed = missed
             }
+        }
+    }
+
+    extension Async.Sequence.Interval {
+        func beat(_ step: Timer.Duration, after instant: Timer.Instant) -> Timer.Instant {
+            instant.advanced(by: step)
+        }
+
+        func missed(from instant: Timer.Instant, to now: Timer.Instant) -> Timer.Duration {
+            duration * Swift::max(1, Int(exactly: (instant.duration(to: now) / duration).rounded(.down)) ?? .max)
         }
     }
 

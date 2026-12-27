@@ -33,10 +33,10 @@ extension Async.Sequence.Transduction.Iterator: AsyncIteratorProtocol {
     ) async throws(Base.Failure) -> Output? {
         while pending.isEmpty, iterator != nil {
             if let element = try await iterator?.next(isolation: actor) {
-                pending = transducer.step(element, &state)[...]
+                pending = ArraySlice(transducer.step(element, &state))
             } else {
                 iterator = nil
-                pending = transducer.complete(&state)[...]
+                pending = ArraySlice(transducer.complete(&state))
             }
         }
         return pending.popFirst()

@@ -33,9 +33,10 @@
             }
         }
 
-        func hold(_ work: Task<Void, Never>) {
+        func hold(_ start: @autoclosure () -> Task<Void, Never>) {
+            state.withLock { $0.running += 1 }
+            let work = start()
             let isLate = state.withLock { state in
-                state.running += 1
                 if !state.isOver { state.works.append(work) }
                 return state.isOver
             }
@@ -108,13 +109,13 @@
 
         @inline(__always)
         func pull<Source: AsyncSequence & Sendable>(_ source: Source) async where Source.Element == Value, Source.Failure == Failure {
-            leave(await forward(source, at: Async.Sequence.Demand()) { $0 })
+            leave(await forward(source, at: Async.Sequence.Request()) { $0 })
         }
 
         @inline(__always)
         func forward<Source: AsyncSequence & Sendable>(
             _ source: Source,
-            at demand: Async.Sequence.Demand,
+            at demand: some Async.Sequence.Demand,
             _ value: @Sendable (Source.Element) async -> Value
         ) async -> Source.Failure? {
             await source.drain(at: demand) { element in

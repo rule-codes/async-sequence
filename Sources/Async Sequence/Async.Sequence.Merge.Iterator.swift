@@ -8,7 +8,7 @@
         public struct Iterator {
             let base: Async.Sequence.Merge<Element, Failure>
             var feed: Async.Sequence.Feed<Element, Failure>?
-            var taken: Async.Sequence.Demand?
+            var taken: (any Async.Sequence.Demand)?
             var isOver = false
 
             init(base: Async.Sequence.Merge<Element, Failure>) {
@@ -24,7 +24,7 @@
             guard !isOver else { return nil }
             let feed = self.feed ?? Async.Sequence.Feed(base.start)
             self.feed = feed
-            taken?.permit.signal()
+            taken?.signal()
             taken = nil
             isOver = true
             defer { if isOver { self.feed = nil } }

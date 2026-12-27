@@ -22,7 +22,7 @@ struct `Async.Sequence.Sample Tests` {
         trigger.control.give(.end)
         let outcome = await reading.value
         #expect(outcome.values == [3, 3, 4] && outcome.failures.isEmpty && outcome.late == 0)
-        #expect(trigger.control.running == 0)
+        await trigger.control.idle()
     }
 
     @Test

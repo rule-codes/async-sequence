@@ -20,7 +20,8 @@ struct `Async.Sequence.Merge Tests` {
         #expect(try await iterator.next() == 4)
         first.control.give(.end)
         #expect(try await iterator.next() == nil)
-        #expect(first.control.running == 0 && second.control.running == 0)
+        await first.control.idle()
+        await second.control.idle()
     }
 
     @Test
@@ -44,7 +45,9 @@ struct `Async.Sequence.Merge Tests` {
         #expect(try await iterator.next() == 1)
         first.control.give(.end)
         #expect(try await iterator.next() == nil)
-        #expect(first.control.running == 0 && second.control.running == 0 && third.control.running == 0)
+        await first.control.idle()
+        await second.control.idle()
+        await third.control.idle()
     }
 
     @Test

@@ -4,7 +4,7 @@
 
     extension Async.Sequence.Switch {
         struct Turn {
-            let demand: Async.Sequence.Demand
+            let demand: any Async.Sequence.Demand
             let work: Task<Void, Never>
 
             init(
@@ -12,7 +12,7 @@
                 into outlet: Async.Sequence.Outlet<Segment.Element, Base.Failure>,
                 reporting steps: Async.Sequence.Outlet<Step, Never>
             ) {
-                let demand = Async.Sequence.Demand()
+                let demand = Async.Sequence.Request()
                 self.demand = demand
                 self.work = Task {
                     let error = await outlet.forward(segment, at: demand) { $0 }
@@ -24,7 +24,7 @@
 
     extension Async.Sequence.Switch.Turn {
         func end() {
-            demand.permit.shutdown()
+            demand.shutdown()
             work.cancel()
         }
     }

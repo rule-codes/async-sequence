@@ -8,7 +8,7 @@
         public struct Iterator {
             let base: Async.Sequence.Switch<Base, Segment>
             var feed: Async.Sequence.Feed<Segment.Element, Base.Failure>?
-            var taken: Async.Sequence.Demand?
+            var taken: (any Async.Sequence.Demand)?
 
             init(base: Async.Sequence.Switch<Base, Segment>) {
                 self.base = base
@@ -31,10 +31,10 @@
                     )
                 }
             self.feed = feed
-            taken?.permit.signal()
+            taken?.signal()
             taken = nil
             while let signal = try await feed.next() {
-                guard case .value(let element, let demand) = signal, demand?.permit.isShutdown != true else { continue }
+                guard case .value(let element, let demand) = signal, demand?.isShutdown != true else { continue }
                 taken = demand
                 return element
             }

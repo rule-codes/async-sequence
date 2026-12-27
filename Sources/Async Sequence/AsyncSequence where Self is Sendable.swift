@@ -6,14 +6,22 @@
 
         @inline(__always)
         func drain(
-            at demand: Async.Sequence.Demand? = nil,
+            _ deliver: (Element) async -> Void,
+            ended: () -> Void
+        ) async -> Failure? {
+            await drain(at: Async.Sequence.Request?.none, deliver, ended: ended)
+        }
+
+        @inline(__always)
+        func drain(
+            at demand: (some Async.Sequence.Demand)?,
             _ deliver: (Element) async -> Void,
             ended: () -> Void
         ) async -> Failure? {
             var iterator = makeAsyncIterator()
             do throws(Failure) {
                 while true {
-                    if let demand, await !demand.permit.granted() { return nil }
+                    if let demand, await !demand.granted() { return nil }
                     let element = try await iterator.next(isolation: #isolation)
                     if Task.isCancelled { return nil }
                     guard let element else { break }

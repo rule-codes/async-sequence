@@ -21,12 +21,9 @@
         ) async throws(Base.Failure) -> Output? {
             let feed = self.feed ?? Async.Sequence.Feed(base.start)
             self.feed = feed
-            while let signal = try await feed.next() {
-                guard case .value(let output, _) = signal else { continue }
-                feed.outlet.room.signal()
-                return output
-            }
-            return nil
+            guard case .value(let output, _) = try await feed.next() else { return nil }
+            feed.outlet.room.signal()
+            return output
         }
     }
 

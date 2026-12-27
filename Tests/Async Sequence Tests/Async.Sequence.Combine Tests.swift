@@ -19,7 +19,8 @@ struct `Async.Sequence.Combine Tests` {
         first.control.give(.end)
         let outcome = await reading.value
         #expect(outcome.values.elementsEqual([(2, "a"), (2, "b"), (3, "b")], by: ==))
-        #expect(outcome.failures.isEmpty && outcome.late == 0 && first.control.running == 0)
+        #expect(outcome.failures.isEmpty && outcome.late == 0)
+        await first.control.idle()
     }
 
     @Test

@@ -137,9 +137,9 @@
         }
 
         @Test
-        func `The beats of an interval can end the pieces`() async {
+        func `The beats of an interval can end the pieces`() async throws {
             let metronome = Metronome()
-            let beats = Async.Sequence.Interval(every: Ticks(count: 2), clock: metronome)
+            let beats = try #require(Async.Sequence.Interval(every: Ticks(count: 2), clock: metronome))
             let reader = reading(base.chunked(until: beats.source()))
             await metronome.sleeping()
             await give(1)
@@ -234,6 +234,53 @@
                 var iterator = Driven<Int>(.value(1)).debounced(for: .seconds(1), clock: Clock.Immediate()).makeAsyncIterator()
                 #expect(try await iterator.next() == 1)
             }
+        }
+
+        @Test
+        func `A pause may end at the last instant of a clock, and one past it stops the program`() async {
+            let clock = Clock.Immediate(now: Clock.Immediate().now.advanced(by: .seconds(Int64.max - 1)))
+            #expect(await Outcome(Produce([1]).debounced(for: .seconds(1), clock: clock)).values == [1])
+            await #expect(processExitsWith: .failure) {
+                let clock = Clock.Immediate(now: Clock.Immediate().now.advanced(by: .seconds(Int64.max)))
+                _ = await Outcome(Produce([1]).debounced(for: .seconds(1), clock: clock))
+            }
+        }
+
+        @Test
+        func `A signal that fails while an element is being added does not hold up a cancelled reader`() async {
+            let (signal, adding) = (Driven<Int>(), Driven<Int>(isDeaf: true))
+            let gather = Async.Sequence.Gather<Driven<Int>, Int>(
+                base: base,
+                limit: Async.Sequence.Limit<Metronome>?.none,
+                until: signal
+            ) { held, element in
+                _ = await adding.control.take()
+                held = element
+                return true
+            }
+            let reader = reading(gather)
+            base.control.give(.value(1))
+            await adding.control.pulled(1)
+            signal.control.give(.failure("signal"))
+            await signal.control.stopped()
+            reader.cancel()
+            let outcome = await reader.value
+            #expect(outcome.values.isEmpty && outcome.failures.isEmpty && outcome.late == 0)
+            adding.control.give(.end)
+            await base.control.stopped()
+        }
+
+        @Test
+        func `A clock that ignores a cancellation gives nothing afterwards`() async {
+            let sleeping = Driven<Int>(isDeaf: true)
+            let reader = reading(base.debounced(for: .zero, clock: Hand(sleeping: sleeping.control)))
+            base.control.give(.value(1))
+            await sleeping.control.pulled(1)
+            reader.cancel()
+            let outcome = await reader.value
+            #expect(outcome.values.isEmpty && outcome.late == 0)
+            sleeping.control.give(.end)
+            await base.control.stopped()
         }
 
         @Test

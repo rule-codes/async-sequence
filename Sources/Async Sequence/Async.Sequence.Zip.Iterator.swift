@@ -47,15 +47,11 @@
             self.cells = cells
             let feed = self.feed ?? Async.Sequence.Feed(joining: repeat each bases, into: repeat each cells)
             self.feed = feed
-            for cell in repeat each cells {
-                if started { cell.permit.signal() }
-            }
+            if started { repeat (each cells).signal() }
             started = true
-            for _ in repeat each cells {
-                guard case .value = try await feed.next() else { return nil }
-            }
-            for cell in repeat each cells { cell.advance() }
-            do throws(Async.Sequence.Missing) { return (repeat try (each cells).current()) } catch { return nil }
+            var isWhole = true
+            repeat try await (each cells).wait(on: feed, &isWhole)
+            do throws(Async.Sequence.Missing) { return (repeat try (each cells).next(if: isWhole)) } catch { return nil }
         }
     }
 
