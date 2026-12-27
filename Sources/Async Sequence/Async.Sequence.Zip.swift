@@ -16,8 +16,8 @@
     extension Async.Sequence.Zip: AsyncSequence {
         public typealias Element = (repeat (each Base).Element)
 
-        public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-            Async.Sequence.Sealed(Iterator(bases: (repeat each bases)))
+        public func makeAsyncIterator() -> Iterator {
+            Iterator(bases: (repeat each bases))
         }
     }
 

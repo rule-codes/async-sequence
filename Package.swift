@@ -20,12 +20,16 @@ let package = Package(
         .trait(name: "Clock", description: "Async Sequence Clock: operators that depend on time, over Clock")
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Deque", "Dictionary", "Semaphore"]),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Dictionary"]),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Ring"]),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/deque", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
+        .package(url: "https://github.com/rule-codes/storage", branch: "main", traits: ["Memory"]),
     ],
     targets: [
         .target(
@@ -33,12 +37,13 @@ let package = Package(
             dependencies: [
                 .product(name: "Async", package: "async"),
                 .product(name: "Async Broadcast", package: "async"),
-                .product(name: "Async Channel", package: "async"),
-                .product(name: "Async Publication", package: "async"),
-                .product(name: "Async Semaphore", package: "async"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Ring", package: "buffer"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Deque", package: "deque"),
                 .product(name: "Lock", package: "lock"),
-                .product(name: "Ownership", package: "ownership"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Storage", package: "storage"),
             ],
             path: "Sources/Async Sequence"
         ),

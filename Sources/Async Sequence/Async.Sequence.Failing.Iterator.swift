@@ -5,12 +5,12 @@ extension Async.Sequence.Failing {
     // REASON: an operator's iterator is the AsyncIteratorProtocol half of the AsyncSequence it is nested in.
     public struct Iterator {
         @usableFromInline
-        var iterator: Base.AsyncIterator
+        var iterator: Base.AsyncIterator?
 
         @usableFromInline
         let transform: (Base.Failure) -> Failure
 
-        @usableFromInline
+        @inlinable
         init(iterator: Base.AsyncIterator, transform: @escaping (Base.Failure) -> Failure) {
             self.iterator = iterator
             self.transform = transform
@@ -24,9 +24,12 @@ extension Async.Sequence.Failing.Iterator: AsyncIteratorProtocol {
         isolation actor: isolated (any Actor)? = #isolation
     ) async throws(Failure) -> Base.Element? {
         do throws(Base.Failure) {
-            return try await iterator.next(isolation: actor)
+            if let element = try await iterator?.next(isolation: actor) { return element }
         } catch {
+            iterator = nil
             throw transform(error)
         }
+        iterator = nil
+        return nil
     }
 }

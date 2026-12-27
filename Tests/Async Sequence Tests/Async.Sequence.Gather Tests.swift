@@ -228,6 +228,14 @@
             await metronome.sleepers.idle()
         }
 
+        @Test(.timeLimit(.minutes(1)))
+        func `The pause runs also when the first element comes before the timer waits`() async throws {
+            for _ in 0..<5_000 {
+                var iterator = Driven<Int>(.value(1)).debounced(for: .seconds(1), clock: Clock.Immediate()).makeAsyncIterator()
+                #expect(try await iterator.next() == 1)
+            }
+        }
+
         @Test
         func `No element is lost or moved when time and count race`() async {
             for _ in 0..<3 {

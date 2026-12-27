@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence.Gather {
@@ -20,11 +19,11 @@
         public mutating func next(
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Base.Failure) -> Output? {
-            let feed = self.feed ?? Async.Sequence.Feed(base.run)
+            let feed = self.feed ?? Async.Sequence.Feed(base.start)
             self.feed = feed
             while let signal = try await feed.next() {
-                guard case .value(let output, let room) = signal else { continue }
-                room.signal()
+                guard case .value(let output, _) = signal else { continue }
+                feed.outlet.room.signal()
                 return output
             }
             return nil

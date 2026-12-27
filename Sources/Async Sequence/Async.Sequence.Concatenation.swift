@@ -24,7 +24,7 @@ extension Async.Sequence.Concatenation: AsyncSequence {
     public typealias Element = First.Element
 
     @inlinable
-    public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-        Async.Sequence.Sealed(Iterator(first: first.makeAsyncIterator(), second: second.makeAsyncIterator()))
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(first: first.makeAsyncIterator(), second: second.makeAsyncIterator())
     }
 }

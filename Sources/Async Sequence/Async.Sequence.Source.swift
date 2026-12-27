@@ -17,7 +17,7 @@
     extension Async.Sequence.Source: AsyncSequence {
         public typealias Element = Base.Element
 
-        public func makeAsyncIterator() -> Async.Sequence.Sealed<Async.Sequence.Failing<Base, Failure>.Iterator> {
+        public func makeAsyncIterator() -> Async.Sequence.Failing<Base, Failure>.Iterator {
             Async.Sequence.Failing(base: base, transform: transform).makeAsyncIterator()
         }
     }

@@ -4,14 +4,21 @@
 
     extension Async.Sequence {
         public struct Merge<Element: Sendable, Failure: Swift.Error>: Sendable {
-            let sources: [@Sendable (Outlet<Element, Failure>) async -> Failure?]
+            let start: @Sendable (Outlet<Element, Failure>) -> Void
 
             public init<First: AsyncSequence & Sendable, Second: AsyncSequence & Sendable>(
                 first: First,
                 second: Second
             )
             where First.Element == Element, Second.Element == Element, First.Failure == Failure, Second.Failure == Failure {
-                self.sources = [Self.forwarding(first), Self.forwarding(second)]
+                self.start = { outlet in
+                    outlet.hold(
+                        Task {
+                            outlet.hold(Task { await outlet.pull(second) })
+                            await outlet.pull(first)
+                        }
+                    )
+                }
             }
 
             public init<First: AsyncSequence & Sendable, Second: AsyncSequence & Sendable, Third: AsyncSequence & Sendable>(
@@ -27,27 +34,22 @@
                 Second.Failure == Failure,
                 Third.Failure == Failure
             {
-                self.sources = [Self.forwarding(first), Self.forwarding(second), Self.forwarding(third)]
+                self.start = { outlet in
+                    outlet.hold(
+                        Task {
+                            outlet.hold(Task { await outlet.pull(second) })
+                            outlet.hold(Task { await outlet.pull(third) })
+                            await outlet.pull(first)
+                        }
+                    )
+                }
             }
         }
     }
 
     extension Async.Sequence.Merge: AsyncSequence {
-        public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-            Async.Sequence.Sealed(Iterator(base: self))
-        }
-    }
-
-    extension Async.Sequence.Merge {
-        private static func forwarding<Source: AsyncSequence & Sendable>(
-            _ source: Source
-        ) -> @Sendable (Async.Sequence.Outlet<Element, Failure>) async -> Failure?
-        where Source.Element == Element, Source.Failure == Failure {
-            { outlet in await outlet.forward(source, at: Async.Sequence.Demand()) { $0 } }
-        }
-
-        func start() -> Async.Sequence.Feed<Element, Failure> {
-            Async.Sequence.Feed { [sources] outlet in await outlet.join(sources) }
+        public func makeAsyncIterator() -> Iterator {
+            Iterator(base: self)
         }
     }
 

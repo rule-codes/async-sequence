@@ -20,7 +20,7 @@ extension Async.Sequence.Join: AsyncSequence {
     public typealias Element = Base.Element.Element
 
     @inlinable
-    public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-        Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator()))
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(iterator: base.makeAsyncIterator())
     }
 }

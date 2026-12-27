@@ -24,7 +24,7 @@
 
     extension Async.Sequence.Switch.Turn {
         func end() {
-            demand.shutdown()
+            demand.permit.shutdown()
             work.cancel()
         }
     }

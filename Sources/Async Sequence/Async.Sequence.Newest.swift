@@ -1,15 +1,15 @@
 #if !hasFeature(Embedded)
 
-    import Async_Publication
+    import Lock
     import _Concurrency
 
     extension Async.Sequence {
-        final class Newest<Value: Sendable> {
-            let demand = Async.Sequence.Demand()
-            let arrival = Async.Publication<Value>()
-            var value: Value?
+        // SAFETY: the newest value stands in a lock, and what a demand holds is constant.
+        final class Newest<Value: Sendable>: Demand, @unchecked Sendable {
+            // SAFETY: a source's task writes the arrival and the reader takes it, both in synchronous code, and it is any value, which an atomic cannot hold.
+            private let state = Lock(State())
 
-            init() {}
+            override init() {}
         }
     }
 
@@ -20,8 +20,26 @@
             self.init()
         }
 
-        func advance() {
-            value = arrival.take() ?? value
+        var value: Value? { state.withLock { $0.value } }
+
+        var isEmpty: Bool { state.withLock { $0.isEmpty } }
+
+        @discardableResult
+        func arrive(_ value: Value) -> Bool {
+            state.withLock { state in
+                defer { state.isEmpty = false }
+                state.arrival = value
+                return state.isEmpty
+            }
+        }
+
+        @discardableResult
+        func advance() -> Bool {
+            state.withLock { state in
+                guard let arrival = state.arrival.take() else { return false }
+                state.value = arrival
+                return true
+            }
         }
 
         func current() throws(Async.Sequence.Missing) -> Value {

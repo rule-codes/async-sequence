@@ -19,7 +19,7 @@ extension Async.Sequence.Elements: AsyncSequence {
     public typealias Element = Base.Element
 
     @inlinable
-    public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-        Async.Sequence.Sealed(Iterator(iterator: base.makeIterator()))
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(iterator: base.makeIterator())
     }
 }

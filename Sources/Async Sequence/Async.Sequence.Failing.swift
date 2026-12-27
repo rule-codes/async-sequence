@@ -20,7 +20,7 @@ extension Async.Sequence.Failing: AsyncSequence {
     public typealias Element = Base.Element
 
     @inlinable
-    public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-        Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator(), transform: transform))
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(iterator: base.makeAsyncIterator(), transform: transform)
     }
 }

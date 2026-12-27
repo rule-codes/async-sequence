@@ -41,6 +41,19 @@ struct `Async.Sequence.Combine Tests` {
     }
 
     @Test
+    func `Sources that race give no change twice, none out of order, and always the last`() async {
+        for _ in 0..<500 {
+            let outcome = await Outcome<(Int, Int, Int), Never>(
+                Produce(Array(0..<8)).combined(with: Produce(Array(0..<8)), Produce(Array(0..<8)))
+            )
+            #expect(outcome.values.last.map { $0 == (7, 7, 7) } == true)
+            for (last, next) in zip(outcome.values, outcome.values.dropFirst()) {
+                #expect(next.0 >= last.0 && next.1 >= last.1 && next.2 >= last.2 && next != last)
+            }
+        }
+    }
+
+    @Test
     func `A source that ends without an element ends the whole`() async {
         let (first, second) = (Driven<Int>(.value(1)), Driven<Int>(.end))
         let outcome = await Outcome(first.combined(with: second))

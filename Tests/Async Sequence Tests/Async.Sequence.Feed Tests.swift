@@ -167,6 +167,21 @@ struct `Async.Sequence.Feed Tests` {
         _ = await reading.value
     }
 
+    @Test
+    func `An error is never lost to a source that ends at the same moment`() async {
+        for _ in 0..<2_000 {
+            let (first, second) = (Driven<Int>(), Driven<Int>())
+            let reading = Task { await Outcome(first.merged(with: second)) }
+            await first.control.pulled(1)
+            await second.control.pulled(1)
+            async let failing: Void = { first.control.give(.failure("source")) }()
+            async let ending: Void = { second.control.give(.end) }()
+            _ = await (failing, ending)
+            let outcome = await reading.value
+            #expect(outcome.failures == [.failed("source")])
+        }
+    }
+
     @Test(arguments: [true, false])
     func `A buffer and a shared sequence return at once too`(isShared: Bool) async {
         let source = Driven<Int>(isDeaf: true)

@@ -1,38 +1,40 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     public import Cardinal
     public import _Concurrency
 
     extension Async.Sequence {
         public struct Gather<Base: AsyncSequence & Sendable, Output: Sendable>: Sendable
         where Base.Element: Sendable {
-            let run: @Sendable (Outlet<Output, Base.Failure>) async -> Void
+            let start: @Sendable (Outlet<Output, Base.Failure>) -> Void
         }
     }
 
     extension Async.Sequence.Gather {
-        package init<Instant: InstantProtocol>(
+        package init<Timer: _Concurrency::Clock>(
             base: Base,
-            limit: Async.Sequence.Limit<Instant>,
+            limit: Async.Sequence.Limit<Timer>,
             add: @escaping @Sendable (inout Output?, Base.Element) async -> Bool
         ) {
             let round = Round(base: base, limit: limit, add: add)
-            self.run = { outlet in await round.run(into: outlet, signals: nil) }
+            self.start = { outlet in round.start(into: outlet) }
         }
 
-        package init<Instant: InstantProtocol, Signal: AsyncSequence & Sendable>(
+        package init<Timer: _Concurrency::Clock, Signal: AsyncSequence & Sendable>(
             base: Base,
-            limit: Async.Sequence.Limit<Instant>?,
+            limit: Async.Sequence.Limit<Timer>?,
             until signal: Signal,
             add: @escaping @Sendable (inout Output?, Base.Element) async -> Bool
         ) where Signal.Failure == Base.Failure {
             let round = Round(base: base, limit: limit, add: add)
-            self.run = { outlet in
-                await round.run(into: outlet) { tray in
-                    guard let error = await signal.drain({ _ in await tray.flush() }, ended: {}) else { return false }
-                    await tray.end(error)
-                    return true
+            self.start = { outlet in
+                round.start(into: outlet) { tray in
+                    outlet.hold(
+                        Task {
+                            if let error = await signal.drain({ _ in await tray.flush() }, ended: {}) { await tray.end(error) }
+                            outlet.leave()
+                        }
+                    )
                 }
             }
         }
@@ -46,7 +48,7 @@
         ) where Signal.Failure == Base.Failure {
             self.init(
                 base: base,
-                limit: Async.Sequence.Limit<ContinuousClock.Instant>?.none,
+                limit: Async.Sequence.Limit<ContinuousClock>?.none,
                 until: signal,
                 add: Self.piece(of: count)
             )

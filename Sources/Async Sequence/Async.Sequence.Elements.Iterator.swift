@@ -8,8 +8,12 @@ extension Async.Sequence.Elements {
         var iterator: Base.Iterator
 
         @usableFromInline
+        var isOver: Bool
+
+        @inlinable
         init(iterator: Base.Iterator) {
             self.iterator = iterator
+            self.isOver = false
         }
     }
 }
@@ -19,6 +23,8 @@ extension Async.Sequence.Elements.Iterator: AsyncIteratorProtocol {
     public mutating func next(
         isolation actor: isolated (any Actor)? = #isolation
     ) async throws(Never) -> Base.Element? {
-        Task.isCancelled ? nil : iterator.next()
+        if !isOver, !Task.isCancelled, let element = iterator.next() { return element }
+        isOver = true
+        return nil
     }
 }

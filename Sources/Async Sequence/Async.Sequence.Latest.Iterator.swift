@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Publication
     public import _Concurrency
 
     extension Async.Sequence.Latest {
@@ -24,10 +23,10 @@
         ) async throws(Base.Failure) -> (Base.Element, Other.Element)? {
             let newest = self.newest ?? Async.Sequence.Newest<Other.Element>()
             self.newest = newest
-            let feed = self.feed ?? base.start(newest.demand, newest.arrival)
+            let feed = self.feed ?? base.start(newest)
             self.feed = feed
             while true {
-                taken?.signal()
+                taken?.permit.signal()
                 taken = nil
                 let signal = try await feed.next()
                 newest.advance()
@@ -37,7 +36,7 @@
                     if let value = newest.value { return (element, value) }
 
                 case .end(let demand):
-                    if demand === newest.demand, newest.value != nil { continue }
+                    if demand === newest, newest.value != nil { continue }
                     return nil
 
                 case .over, nil: return nil

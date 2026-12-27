@@ -3,48 +3,47 @@
     import _Concurrency
 
     extension Async.Sequence.Gather {
-        struct Round<Instant: InstantProtocol>: Sendable {
+        struct Round<Timer: _Concurrency::Clock>: Sendable {
             let base: Base
-            let limit: Async.Sequence.Limit<Instant>?
+            let limit: Async.Sequence.Limit<Timer>?
             let add: @Sendable (inout Output?, Base.Element) async -> Bool
         }
     }
 
     extension Async.Sequence.Gather.Round {
-        typealias Tray = Async.Sequence.Gather<Base, Output>.Tray<Instant>
+        typealias Tray = Async.Sequence.Gather<Base, Output>.Tray<Timer>
 
-        func run(
+        @inline(__always)
+        func start(
             into outlet: Async.Sequence.Outlet<Output, Base.Failure>,
-            signals: (@Sendable (Tray) async -> Bool)?
-        ) async {
-            let tray = Tray(limit: limit, add: add, outlet: outlet)
-            await withTaskGroup(of: Bool.self) { group in
-                group.addTask { [base] in
+            beside signals: @escaping @Sendable (Tray) -> Void = { _ in }
+        ) {
+            outlet.hold(
+                Task {
+                    let tray = Tray(limit: limit, add: add, outlet: outlet)
+                    signals(tray)
+                    if let limit {
+                        outlet.hold(
+                            Task {
+                                await Self.time(tray, by: limit)
+                                outlet.leave()
+                            }
+                        )
+                    }
                     var isEnded = false
                     let error = await base.drain {
                         await tray.take($0)
                     } ended: {
                         isEnded = true
                     }
-                    guard isEnded || error != nil else { return false }
-                    await tray.end(error)
-                    return true
+                    if isEnded || error != nil { await tray.end(error) }
+                    outlet.leave()
                 }
-                if let signals { group.addTask { await signals(tray) } }
-                if let limit {
-                    group.addTask {
-                        await Self.time(tray, by: limit)
-                        return false
-                    }
-                }
-                for await isOver in group where isOver { group.cancelAll() }
-            }
+            )
         }
 
-        static func time(_ tray: Tray, by limit: Async.Sequence.Limit<Instant>) async {
-            guard await tray.due.granted() else { return }
-            while true {
-                guard await tray.due.granted() else { return }
+        static func time(_ tray: Tray, by limit: Async.Sequence.Limit<Timer>) async {
+            while await tray.due.granted() {
                 while let deadline = await tray.awaited() {
                     guard await limit.sleep(deadline) else { return }
                     await tray.ring()

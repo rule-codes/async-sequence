@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Publication
     public import _Concurrency
 
     extension Async.Sequence.Zip {
@@ -11,6 +10,7 @@
             var cells: (repeat Async.Sequence.Newest<(each Base).Element>)?
             var feed: Async.Sequence.Feed<Void, Failure>?
             var started = false
+            var isOver = false
 
             init(bases: (repeat Async.Sequence.Source<each Base, Failure>)) {
                 self.bases = bases
@@ -22,12 +22,33 @@
         public mutating func next(
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Failure) -> (repeat (each Base).Element)? {
+            guard !isOver else { return nil }
+            do throws(Failure) {
+                if let element = try await pull(isolation: actor) { return element }
+            } catch {
+                stop()
+                throw error
+            }
+            stop()
+            return nil
+        }
+
+        private mutating func stop() {
+            isOver = true
+            cells = nil
+            feed = nil
+        }
+
+        @inline(__always)
+        private mutating func pull(
+            isolation actor: isolated (any Actor)?
+        ) async throws(Failure) -> (repeat (each Base).Element)? {
             let cells = self.cells ?? (repeat Async.Sequence.Newest(for: each bases))
             self.cells = cells
             let feed = self.feed ?? Async.Sequence.Feed(joining: repeat each bases, into: repeat each cells)
             self.feed = feed
             for cell in repeat each cells {
-                if started { cell.demand.signal() }
+                if started { cell.permit.signal() }
             }
             started = true
             for _ in repeat each cells {

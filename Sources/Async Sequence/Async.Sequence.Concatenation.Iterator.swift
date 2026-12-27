@@ -8,9 +8,9 @@ extension Async.Sequence.Concatenation {
         var first: First.AsyncIterator?
 
         @usableFromInline
-        var second: Second.AsyncIterator
+        var second: Second.AsyncIterator?
 
-        @usableFromInline
+        @inlinable
         init(first: First.AsyncIterator?, second: Second.AsyncIterator) {
             self.first = first
             self.second = second
@@ -23,8 +23,16 @@ extension Async.Sequence.Concatenation.Iterator: AsyncIteratorProtocol {
     public mutating func next(
         isolation actor: isolated (any Actor)? = #isolation
     ) async throws(First.Failure) -> First.Element? {
-        if let element = try await first?.next(isolation: actor) { return element }
-        first = nil
-        return try await second.next(isolation: actor)
+        do throws(First.Failure) {
+            if let element = try await first?.next(isolation: actor) { return element }
+            first = nil
+            if let element = try await second?.next(isolation: actor) { return element }
+        } catch {
+            first = nil
+            second = nil
+            throw error
+        }
+        second = nil
+        return nil
     }
 }

@@ -19,8 +19,24 @@
     extension Async.Sequence.Buffer: AsyncSequence {
         public typealias Element = Base.Element
 
-        public func makeAsyncIterator() -> Async.Sequence.Sealed<Iterator> {
-            Async.Sequence.Sealed(Iterator(ahead: Ahead(base: base, bound: bound)))
+        public func makeAsyncIterator() -> Iterator {
+            Iterator(feed: Async.Sequence.Feed { start($0) })
+        }
+    }
+
+    extension Async.Sequence.Buffer {
+        func start(_ outlet: Async.Sequence.Outlet<Base.Element, Base.Failure>) {
+            outlet.hold(
+                Task { [base, bound] in
+                    let error = await base.drain { element in
+                        while !outlet.offer(.value(element), within: bound), case .waiting = bound {
+                            guard await outlet.room.granted() else { return }
+                        }
+                    } ended: {
+                    }
+                    outlet.leave(error)
+                }
+            )
         }
     }
 

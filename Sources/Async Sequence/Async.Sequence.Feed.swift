@@ -1,35 +1,24 @@
 #if !hasFeature(Embedded)
 
-    import Async_Channel
-    import Async_Publication
-    import Async_Semaphore
     import _Concurrency
 
     extension Async.Sequence {
         final class Feed<Value: Sendable, Failure: Swift.Error> {
-            let signals: Async.Channel<Signal<Value, Failure>, Never>.Receiver.Shared
-            let work: Task<Void, Never>
+            let outlet = Async.Sequence.Outlet<Value, Failure>()
 
-            init(_ run: @escaping @Sendable (Outlet<Value, Failure>) async -> Void) {
-                let ends = Async.Channel<Signal<Value, Failure>, Never>.unbounded()
-                let outlet = Outlet<Value, Failure>(ends.sender)
-                self.signals = ends.receiver.share()
-                self.work = Task {
-                    await run(outlet)
-                    outlet.offer(.over(nil))
-                }
+            init(_ start: (Outlet<Value, Failure>) -> Void) {
+                start(outlet)
+                outlet.start()
             }
 
-            deinit { work.cancel() }
+            deinit { outlet.close() }
         }
     }
 
     extension Async.Sequence.Feed {
-        func next() async throws(Failure) -> Async.Sequence.Signal<Value, Failure>? {
-            let signal: Async.Sequence.Signal<Value, Failure>?
-            do throws(Async.Channel<Async.Sequence.Signal<Value, Failure>, Never>.Interruption) {
-                signal = try await signals.next()
-            } catch { return nil }
+        @inline(__always)
+        nonisolated(nonsending) func next() async throws(Failure) -> Async.Sequence.Signal<Value, Failure>? {
+            let signal = await outlet.next()
             guard case .over(let error) = signal else { return signal }
             if let error { throw error }
             return nil
@@ -39,15 +28,41 @@
     extension Async.Sequence.Feed where Value == Void {
         convenience init<each Base: AsyncSequence & Sendable>(
             joining base: repeat Async.Sequence.Source<each Base, Failure>,
-            into newest: repeat Async.Sequence.Newest<(each Base).Element>
+            into newest: repeat Async.Sequence.Newest<(each Base).Element>,
+            expecting count: Int = 0
         ) where repeat (each Base).Element: Sendable {
-            var sources: [@Sendable (Async.Sequence.Outlet<Void, Failure>) async -> Failure?] = []
-            for (base, demand, arrival) in repeat (each base, (each newest).demand, (each newest).arrival) {
-                sources.append { outlet in
-                    await outlet.forward(base, at: demand) { arrival.publish($0) }
-                }
+            self.init { outlet in
+                outlet.expect(first: count)
+                outlet.hold(
+                    Task {
+                        var left = 0
+                        for _ in repeat (each Base).self { left += 1 }
+                        for (base, newest) in repeat (each base, each newest) {
+                            left -= 1
+                            if left == 0 {
+                                await outlet.join(base, into: newest)
+                            } else {
+                                outlet.hold(Task { await outlet.join(base, into: newest) })
+                            }
+                        }
+                    }
+                )
             }
-            self.init { [sources] outlet in await outlet.join(sources) }
+        }
+    }
+
+    extension Async.Sequence.Outlet where Value == Void {
+        @inline(__always)
+        func join<Base: AsyncSequence & Sendable>(
+            _ source: Async.Sequence.Source<Base, Failure>,
+            into newest: Async.Sequence.Newest<Base.Element>
+        ) async where Base.Element: Sendable {
+            let error = await source.base.drain(at: newest) { element in
+                if isComplete(after: newest.arrive(element)) { offer(.value((), newest)) } else { newest.permit.signal() }
+            } ended: {
+                offer(.end(newest))
+            }
+            leave(error.map(source.transform))
         }
     }
 

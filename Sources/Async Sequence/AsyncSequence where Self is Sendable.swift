@@ -4,6 +4,7 @@
 
     extension AsyncSequence where Self: Sendable {
 
+        @inline(__always)
         func drain(
             at demand: Async.Sequence.Demand? = nil,
             _ deliver: (Element) async -> Void,
@@ -12,7 +13,7 @@
             var iterator = makeAsyncIterator()
             do throws(Failure) {
                 while true {
-                    if let demand, await !demand.granted() { return nil }
+                    if let demand, await !demand.permit.granted() { return nil }
                     let element = try await iterator.next(isolation: #isolation)
                     if Task.isCancelled { return nil }
                     guard let element else { break }

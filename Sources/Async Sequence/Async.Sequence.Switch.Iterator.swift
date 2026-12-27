@@ -20,12 +20,21 @@
         public mutating func next(
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Base.Failure) -> Segment.Element? {
-            let feed = self.feed ?? Async.Sequence.Feed { [base] outlet in await base.run(into: outlet) }
+            let feed =
+                self.feed
+                ?? Async.Sequence.Feed { [base] outlet in
+                    outlet.hold(
+                        Task {
+                            await base.run(into: outlet)
+                            outlet.leave()
+                        }
+                    )
+                }
             self.feed = feed
-            taken?.signal()
+            taken?.permit.signal()
             taken = nil
             while let signal = try await feed.next() {
-                guard case .value(let element, let demand) = signal, !demand.isShutdown else { continue }
+                guard case .value(let element, let demand) = signal, demand?.permit.isShutdown != true else { continue }
                 taken = demand
                 return element
             }

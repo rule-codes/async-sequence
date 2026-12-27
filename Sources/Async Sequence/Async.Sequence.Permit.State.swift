@@ -1,15 +1,14 @@
 #if !hasFeature(Embedded)
-    import Lock
     import _Concurrency
 
-    extension Async.Sequence.Demand {
+    extension Async.Sequence.Permit {
         @safe
         enum State {
             case asked
 
             case idle
 
-            case waiting(UnsafeContinuation<Bool, Never>)
+            case waiting(Waiter, then: [Waiter])
 
             case shut
         }
