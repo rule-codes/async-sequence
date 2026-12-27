@@ -23,12 +23,7 @@
                     let tray = Tray(limit: limit, add: add, outlet: outlet)
                     signals(tray)
                     if let limit {
-                        outlet.hold(
-                            Task {
-                                await Self.time(tray, by: limit)
-                                outlet.leave()
-                            }
-                        )
+                        outlet.hold(Task { await Self.time(tray, by: limit) })
                     }
                     var isEnded = false
                     let error = await base.drain {
@@ -37,7 +32,6 @@
                         isEnded = true
                     }
                     if isEnded || error != nil { await tray.end(error) }
-                    outlet.leave()
                 }
             )
         }

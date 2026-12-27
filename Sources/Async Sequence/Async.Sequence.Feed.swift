@@ -8,7 +8,6 @@
 
             init(_ start: (Outlet<Value, Failure>) -> Void) {
                 start(outlet)
-                outlet.start()
             }
 
             deinit { outlet.close() }

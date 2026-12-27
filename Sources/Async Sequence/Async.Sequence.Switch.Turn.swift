@@ -4,7 +4,7 @@
 
     extension Async.Sequence.Switch {
         struct Turn {
-            let demand: any Async.Sequence.Demand
+            let demand: Async.Sequence.Request
             let work: Task<Void, Never>
 
             init(

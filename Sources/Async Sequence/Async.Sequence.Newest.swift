@@ -21,18 +21,12 @@
             self.init()
         }
 
-        var isShutdown: Bool { permit.isShutdown }
-
         func signal() { permit.signal() }
-
-        func shutdown() { permit.shutdown() }
 
         @inline(__always)
         nonisolated(nonsending) func granted() async -> Bool { await permit.granted() }
 
         var value: Value? { state.withLock { $0.value } }
-
-        var isEmpty: Bool { state.withLock { $0.isEmpty } }
 
         @discardableResult
         func arrive(_ value: Value) -> Bool {
@@ -59,7 +53,7 @@
         func tally(_ count: inout Int) { count += 1 }
 
         func end(if isEnded: Bool) throws(Async.Sequence.Missing) {
-            if isEnded, isEmpty { throw Async.Sequence.Missing() }
+            if isEnded { _ = try present(state.withLock { $0.arrival ?? $0.value }) }
         }
 
         @inline(__always)
@@ -75,11 +69,12 @@
         }
 
         func next(if isWhole: Bool) throws(Async.Sequence.Missing) -> Value {
-            guard isWhole, advance() else { throw Async.Sequence.Missing() }
-            return try current()
+            try present(isWhole && advance() ? value : nil)
         }
 
-        func current() throws(Async.Sequence.Missing) -> Value {
+        func current() throws(Async.Sequence.Missing) -> Value { try present(value) }
+
+        private func present(_ value: Value?) throws(Async.Sequence.Missing) -> Value {
             guard let value else { throw Async.Sequence.Missing() }
             return value
         }

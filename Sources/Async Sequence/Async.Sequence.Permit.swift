@@ -35,7 +35,7 @@
                 }
                 return nil
             }
-            unsafe waiter?.resume(returning: true)
+            unsafe Self.answer(waiter, true)
         }
 
         func shutdown() { release(to: .shut) }
@@ -70,6 +70,8 @@
             }
         }
 
+        private static func answer(_ waiter: Waiter?, _ isGranted: Bool) { unsafe waiter?.resume(returning: isGranted) }
+
         private func take() -> Bool {
             state.withLock { state in
                 guard case .asked = state else { return false }
@@ -87,8 +89,8 @@
                 state = next
                 return unsafe (first, others)
             }
-            unsafe first?.resume(returning: false)
-            for unsafe waiter in unsafe others { unsafe waiter.resume(returning: false) }
+            unsafe Self.answer(first, false)
+            for unsafe waiter in unsafe others { unsafe Self.answer(waiter, false) }
         }
     }
 

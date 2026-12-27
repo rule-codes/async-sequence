@@ -20,9 +20,12 @@
             isolation actor: isolated (any Actor)? = #isolation
         ) async -> Timer.Instant? {
             let now = base.clock.now
-            var beat = base.beat(base.duration, after: last ?? now)
-            if base.missed == .skipped {
-                while beat < now { beat = base.beat(base.missed(from: beat, to: now), after: beat) }
+            var beat = last ?? now
+            var step = base.duration
+            while true {
+                beat = beat.advanced(by: step)
+                guard base.missed == .skipped, beat < now else { break }
+                step = base.missed(from: beat, to: now)
             }
             last = beat
             do { try await base.clock.sleep(until: beat, tolerance: base.tolerance) } catch { return nil }

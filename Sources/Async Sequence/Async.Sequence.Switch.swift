@@ -58,9 +58,7 @@
                 case .value(.settled(nil), let demand):
                     if demand === newest?.demand { newest = nil }
 
-                case .end: isEnded = true
-
-                case .over: return
+                case .end, .over: isEnded = true
                 }
                 if isEnded, newest == nil { return outlet.finish(nil) }
             }

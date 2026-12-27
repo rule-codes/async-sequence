@@ -32,7 +32,6 @@
                     outlet.hold(
                         Task {
                             if let error = await signal.drain({ _ in await tray.flush() }, ended: {}) { await tray.end(error) }
-                            outlet.leave()
                         }
                     )
                 }

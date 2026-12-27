@@ -16,15 +16,12 @@
             var works = Works()
             var running = 0
             var missing = 0
-            var isStarted = false
             var isOver = false
         }
     }
 
     extension Async.Sequence.Outlet.State {
         typealias Kept = Deque<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Async.Sequence.Signal<Value, Failure>>>.Ring>
-
-        var isLast: Bool { isStarted && running == 0 }
 
         mutating func take() -> Async.Sequence.Signal<Value, Failure>? {
             guard let signal = kept?.take(from: .front) else { return nil }

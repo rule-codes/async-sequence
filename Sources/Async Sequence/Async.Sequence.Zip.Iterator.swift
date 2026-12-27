@@ -23,18 +23,14 @@
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Failure) -> (repeat (each Base).Element)? {
             guard !isOver else { return nil }
-            do throws(Failure) {
-                if let element = try await pull(isolation: actor) { return element }
-            } catch {
-                stop()
-                throw error
-            }
-            stop()
-            return nil
+            isOver = true
+            defer { if isOver { stop() } }
+            guard let element = try await pull(isolation: actor) else { return nil }
+            isOver = false
+            return element
         }
 
         private mutating func stop() {
-            isOver = true
             cells = nil
             feed = nil
         }

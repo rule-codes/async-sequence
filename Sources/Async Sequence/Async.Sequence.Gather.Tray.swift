@@ -15,7 +15,6 @@
             private var held: Output?
             private var deadline: Timer.Instant?
             private var isTiming = false
-            private var isOver = false
 
             init(
                 limit: Async.Sequence.Limit<Timer>?,
@@ -29,14 +28,14 @@
         }
     }
 
-    // SAFETY: the variables are private, and each method that reaches them holds the one permit of `turn` while it does, so one call at a time reaches the variables.
+    // SAFETY: the variables are private, and each method that reaches them holds the one permit of `turn` while it does; end() keeps it, as nothing comes after, so one call at a time reaches the variables.
     extension Async.Sequence.Gather.Tray: @unchecked Sendable where Timer: Sendable {}
 
     extension Async.Sequence.Gather.Tray {
         func take(_ element: Base.Element) async {
             if await turn.granted() {
                 defer { turn.signal() }
-                if !isOver, !Task.isCancelled {
+                if !Task.isCancelled {
                     if isPast(deadline) { await give() }
                     guard limit?.measure != .rest || deadline == nil || isPast(deadline) else { return }
                     let isNew = held == nil
@@ -56,19 +55,14 @@
         func flush() async {
             if await turn.granted() {
                 defer { turn.signal() }
-                if !isOver, !Task.isCancelled { await give() }
+                if !Task.isCancelled { await give() }
             }
         }
 
         func end(_ error: Base.Failure?) async {
-            if await turn.granted() {
-                defer { turn.signal() }
-                if !isOver, !Task.isCancelled {
-                    if error == nil { await give() }
-                    held = nil
-                    isOver = true
-                    outlet.finish(error)
-                }
+            if await turn.granted(), !Task.isCancelled {
+                if error == nil { await give() }
+                outlet.finish(error)
             }
         }
 
@@ -85,7 +79,7 @@
         func ring() async {
             if await turn.granted() {
                 defer { turn.signal() }
-                if !isOver, !Task.isCancelled, isPast(deadline) { await give() }
+                if !Task.isCancelled, isPast(deadline) { await give() }
             }
         }
 

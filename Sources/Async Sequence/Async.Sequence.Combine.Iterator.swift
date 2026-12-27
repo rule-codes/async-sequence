@@ -23,18 +23,14 @@
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Failure) -> (repeat (each Base).Element)? {
             guard !isOver else { return nil }
-            do throws(Failure) {
-                if let element = try await pull(isolation: actor) { return element }
-            } catch {
-                stop()
-                throw error
-            }
-            stop()
-            return nil
+            isOver = true
+            defer { if isOver { stop() } }
+            guard let element = try await pull(isolation: actor) else { return nil }
+            isOver = false
+            return element
         }
 
         private mutating func stop() {
-            isOver = true
             cells = nil
             feed = nil
             taken = nil
@@ -54,19 +50,20 @@
             while true {
                 taken?.signal()
                 taken = nil
-                switch try await feed.next() {
-                case .value(_, let demand):
-                    taken = demand
-                    var isChanged = false
-                    repeat (each cells).advance(if: isFirst || demand === (each cells), &isChanged)
-                    guard isChanged else { continue }
-                    do throws(Async.Sequence.Missing) { return (repeat try (each cells).current()) } catch {}
+                let signal = try await feed.next()
+                do throws(Async.Sequence.Missing) {
+                    switch signal {
+                    case .value(_, let demand):
+                        taken = demand
+                        var isChanged = false
+                        repeat (each cells).advance(if: isFirst || demand === (each cells), &isChanged)
+                        if isChanged { return (repeat try (each cells).current()) }
 
-                case .end(let demand):
-                    do throws(Async.Sequence.Missing) { repeat try (each cells).end(if: demand === (each cells)) } catch { return nil }
+                    case .end(let demand): repeat try (each cells).end(if: demand === (each cells))
 
-                case .over, nil: return nil
-                }
+                    case .over, nil: return nil
+                    }
+                } catch { return nil }
             }
         }
     }

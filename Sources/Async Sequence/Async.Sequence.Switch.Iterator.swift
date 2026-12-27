@@ -23,18 +23,13 @@
             let feed =
                 self.feed
                 ?? Async.Sequence.Feed { [base] outlet in
-                    outlet.hold(
-                        Task {
-                            await base.run(into: outlet)
-                            outlet.leave()
-                        }
-                    )
+                    outlet.hold(Task { await base.run(into: outlet) })
                 }
             self.feed = feed
             taken?.signal()
             taken = nil
             while let signal = try await feed.next() {
-                guard case .value(let element, let demand) = signal, demand?.isShutdown != true else { continue }
+                guard case .value(let element, let demand) = signal, (demand as? Async.Sequence.Request)?.isShutdown != true else { continue }
                 taken = demand
                 return element
             }

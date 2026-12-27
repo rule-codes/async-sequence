@@ -25,10 +25,6 @@
     }
 
     extension Async.Sequence.Interval {
-        func beat(_ step: Timer.Duration, after instant: Timer.Instant) -> Timer.Instant {
-            instant.advanced(by: step)
-        }
-
         func missed(from instant: Timer.Instant, to now: Timer.Instant) -> Timer.Duration {
             duration * Swift::max(1, Int(exactly: (instant.duration(to: now) / duration).rounded(.down)) ?? .max)
         }

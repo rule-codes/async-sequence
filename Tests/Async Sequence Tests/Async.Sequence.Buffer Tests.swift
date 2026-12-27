@@ -79,6 +79,21 @@ struct `Async.Sequence.Buffer Tests` {
     }
 
     @Test
+    func `A reader that goes away lets go of the elements it held, also when the source ignores its cancellation`() async {
+        let held = Feed()
+        let source = Driven<Feed.Visit>(.value(Feed.Visit(feed: held)), .value(Feed.Visit(feed: held)), isDeaf: true)
+        do {
+            let iterator = source.buffered(.unbounded).makeAsyncIterator()
+            await source.control.pulled(3)
+            #expect(held[\.left] == 0)
+            withExtendedLifetime(iterator) {}
+        }
+        #expect(held[\.left] == 2 && source.control.running == 1)
+        source.control.give(.end)
+        await source.control.stopped()
+    }
+
+    @Test
     func `Each reader reads the source for itself`() async {
         let feed = Feed([1, 2, 3], then: .end)
         let buffer = feed.buffered(.waiting(1))

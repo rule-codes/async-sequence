@@ -247,6 +247,49 @@
         }
 
         @Test
+        func `Each element that comes after a pause has a time of its own`() async throws {
+            var iterator = base.debounced(for: .seconds(2), clock: clock).makeAsyncIterator()
+            for value in 1...5 {
+                let pause = Task {
+                    await give(value)
+                    await clock.advance(by: .seconds(2))
+                }
+                #expect(try await iterator.next() == value)
+                await pause.value
+            }
+        }
+
+        @Test(arguments: [true, false])
+        func `Time and signal wait their turn while an element is being added`(isCancelled: Bool) async {
+            for _ in 0..<50 {
+                let (base, signal) = (Driven<Int>(.value(1)), Driven<Int>())
+                let (adding, sleeping) = (Driven<Int>(isDeaf: true), Driven<Int>(isDeaf: true))
+                let gather = Async.Sequence.Gather<Driven<Int>, [Int]>(
+                    base: base,
+                    limit: Async.Sequence.Limit(.stretch, .zero, tolerance: nil, clock: Hand(sleeping: sleeping.control)),
+                    until: signal
+                ) { held, element in
+                    if element == 2 { _ = await adding.control.take() }
+                    held = (held ?? []) + [element]
+                    return false
+                }
+                let reader = reading(gather)
+                await sleeping.control.pulled(1)
+                base.control.give(.value(2))
+                await adding.control.pulled(1)
+                sleeping.control.give(.end)
+                signal.control.give(.failure("signal"))
+                await signal.control.stopped()
+                if isCancelled { reader.cancel() } else { adding.control.give(.end) }
+                let outcome = await reader.value
+                #expect(outcome.failures == (isCancelled ? [] : [.failed("signal")]) && outcome.late == 0)
+                if isCancelled { adding.control.give(.end) }
+                sleeping.control.give(.end)
+                await base.control.stopped()
+            }
+        }
+
+        @Test
         func `A signal that fails while an element is being added does not hold up a cancelled reader`() async {
             let (signal, adding) = (Driven<Int>(), Driven<Int>(isDeaf: true))
             let gather = Async.Sequence.Gather<Driven<Int>, Int>(

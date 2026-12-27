@@ -15,13 +15,6 @@
     extension Async.Sequence.Outlet {
         typealias Reader = UnsafeContinuation<Async.Sequence.Signal<Value, Failure>?, Never>
 
-        func start() {
-            settle { state in
-                state.isStarted = true
-                return state.isLast ? .some(nil) : nil
-            }
-        }
-
         func expect(first count: Int) {
             state.withLock { $0.missing = count }
         }
@@ -46,7 +39,7 @@
         func leave(_ error: Failure? = nil) {
             settle { state in
                 state.running -= 1
-                return state.isLast || error != nil ? .some(error) : nil
+                return state.running == 0 || error != nil ? .some(error) : nil
             }
         }
 
@@ -62,7 +55,11 @@
                 return unsafe (reader, state.end(), end)
             }
             works.cancel()
-            unsafe reader?.resume(returning: .over(end))
+            unsafe Self.answer(reader, .over(end))
+        }
+
+        private static func answer(_ reader: Reader?, _ signal: Async.Sequence.Signal<Value, Failure>?) {
+            unsafe reader?.resume(returning: signal)
         }
 
         func close() {
@@ -73,7 +70,7 @@
                 return unsafe (state.reader.take(), state.end())
             }
             works.cancel()
-            unsafe reader?.resume(returning: nil)
+            unsafe Self.answer(reader, nil)
         }
 
         @discardableResult
@@ -83,19 +80,18 @@
                 if let reader = unsafe state.reader.take() { return unsafe (reader, true) }
                 return (nil, state.keep(signal, within: bound))
             }
-            unsafe reader?.resume(returning: signal)
+            unsafe Self.answer(reader, signal)
             return isTaken
         }
 
         @inline(__always)
         nonisolated(nonsending) func next() async -> Async.Sequence.Signal<Value, Failure>? {
-            guard !Task.isCancelled else { return nil }
-            if let signal = state.withLock({ $0.take() }) { return signal }
+            if !Task.isCancelled, let signal = state.withLock({ $0.take() }) { return signal }
             return await withTaskCancellationHandler {
                 await unsafe withUnsafeContinuation { (reader: Reader) in
                     let answer: Async.Sequence.Signal<Value, Failure>?? = state.withLock { state in
+                        if Task.isCancelled { return .some(nil) }
                         if let signal = state.take() { return .some(signal) }
-                        if state.isOver || Task.isCancelled { return .some(nil) }
                         unsafe state.reader = reader
                         return nil
                     }
@@ -103,7 +99,7 @@
                 }
             } onCancel: {
                 let reader = unsafe state.withLock { unsafe $0.reader.take() }
-                unsafe reader?.resume(returning: nil)
+                unsafe Self.answer(reader, nil)
             }
         }
 

@@ -38,11 +38,29 @@ struct `Async.Sequence.Zip Tests` {
         await third.control.idle()
     }
 
+    @Test(arguments: 0..<3)
+    func `A failure of any of three sources ends the whole with it`(place: Int) async {
+        let sources = (0..<3).map { $0 == place ? Driven<Int>(.failure("source")) : Driven(.value($0)) }
+        let outcome = await Outcome(sources[0].zipped(with: sources[1], sources[2]))
+        #expect(outcome.values.isEmpty && outcome.failures == [.failed("source")] && outcome.late == 0)
+    }
+
     @Test
-    func `A failure of the third of three sources ends the whole with it`() async {
-        let third = Driven<Bool>(.failure("third"))
-        let outcome = await Outcome(Driven<Int>(.value(1)).zipped(with: Driven<String>(.value("a")), third))
-        #expect(outcome.values.isEmpty && outcome.failures == [.failed("third")] && outcome.late == 0)
+    func `A reader that leaves stops every one of six sources`() async throws {
+        let sources = (0..<6).map { Driven<Int>(.value($0)) }
+        let zipped = Async.Sequence.Zip(
+            sources[0].source { $0 },
+            sources[1].source { $0 },
+            sources[2].source { $0 },
+            sources[3].source { $0 },
+            sources[4].source { $0 },
+            sources[5].source { $0 }
+        )
+        for try await element in zipped {
+            #expect(element == (0, 1, 2, 3, 4, 5))
+            break
+        }
+        for source in sources { await source.control.stopped() }
     }
 
     @Test
