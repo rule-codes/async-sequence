@@ -13,4 +13,15 @@
             case shut
         }
     }
+
+    extension Async.Sequence.Permit.State {
+        mutating func wait(_ waiter: Async.Sequence.Permit.Waiter) {
+            self =
+                if case .waiting(let first, let others) = self {
+                    unsafe .waiting(first, then: others + [waiter])
+                } else {
+                    unsafe .waiting(waiter, then: [])
+                }
+        }
+    }
 #endif

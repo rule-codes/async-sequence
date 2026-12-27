@@ -58,6 +58,7 @@
             unsafe Self.answer(reader, .over(end))
         }
 
+        @inline(__always)
         private static func answer(_ reader: Reader?, _ signal: Async.Sequence.Signal<Value, Failure>?) {
             unsafe reader?.resume(returning: signal)
         }
@@ -90,8 +91,8 @@
             return await withTaskCancellationHandler {
                 await unsafe withUnsafeContinuation { (reader: Reader) in
                     let answer: Async.Sequence.Signal<Value, Failure>?? = state.withLock { state in
+                        if let signal = state.take(), !Task.isCancelled { return .some(signal) }
                         if Task.isCancelled { return .some(nil) }
-                        if let signal = state.take() { return .some(signal) }
                         unsafe state.reader = reader
                         return nil
                     }

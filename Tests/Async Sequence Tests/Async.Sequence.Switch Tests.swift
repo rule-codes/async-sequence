@@ -34,6 +34,22 @@ struct `Async.Sequence.Switch Tests` {
     }
 
     @Test
+    func `An element that waits for the reader is dropped once a newer sequence is there`() async throws {
+        for _ in 0..<100 {
+            let segments = (0..<3).map { Driven<Int>(.value($0)) }
+            let base = Driven<Int>(.value(0))
+            var iterator = base.switching { segments[$0] }.makeAsyncIterator()
+            #expect(try await iterator.next() == 0)
+            base.control.give(.value(1))
+            await segments[1].control.pulled(1)
+            await base.control.pulled(3)
+            base.control.give(.value(2))
+            await segments[1].control.stopped()
+            #expect(try await iterator.next() == 2)
+        }
+    }
+
+    @Test
     func `A sequence of sequences is switched too, and may be empty`() async {
         let newest = Driven<Int>(.value(1), .value(2), .end)
         let outcome = await Outcome(Driven<Driven<Int>>(.value(newest), .end).switched())

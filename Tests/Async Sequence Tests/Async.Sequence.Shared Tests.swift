@@ -138,10 +138,11 @@ struct `Async.Sequence.Shared Tests` {
 
     @Test
     func `Every reader gets the failure once, after the elements it still had`() async {
-        let feed = Feed([1, 2, 3], then: .failure)
+        let feed = Feed()
         let shared = feed.shared(replay: 2, bound: .unbounded)
         let before = shared.makeAsyncIterator()
         let beside = shared.makeAsyncIterator()
+        for step in [Feed.Step.value(1), .value(2), .value(3), .failure] { feed.add(step) }
         await feed.reach { $0.ended == 1 }
         for reader in [before, beside] {
             let outcome = await Outcome(reading: reader)

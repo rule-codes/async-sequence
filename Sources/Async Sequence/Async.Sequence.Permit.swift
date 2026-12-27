@@ -52,14 +52,9 @@
 
                         case .shut: return false
 
-                        case .idle:
+                        case .idle, .waiting:
                             if Task.isCancelled { return false }
-                            state = unsafe .waiting(continuation, then: [])
-                            return nil
-
-                        case .waiting(let first, let others):
-                            if Task.isCancelled { return false }
-                            state = unsafe .waiting(first, then: others + [continuation])
+                            unsafe state.wait(continuation)
                             return nil
                         }
                     }
@@ -70,6 +65,7 @@
             }
         }
 
+        @inline(__always)
         private static func answer(_ waiter: Waiter?, _ isGranted: Bool) { unsafe waiter?.resume(returning: isGranted) }
 
         private func take() -> Bool {
