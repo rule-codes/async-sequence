@@ -30,7 +30,7 @@ extension `Async.Sequence.Collection Tests` {
             let source = Steps(values, failing: position)
             await #expect(throws: Fault.upstream) { try await Array(source) }
             await #expect(throws: Fault.upstream) { try await Set(source) }
-            await #expect(throws: Fault.upstream) { try await Dictionary(source.map { ($0, $0) }, uniquingKeysWith: +) }
+            await #expect(throws: Fault.upstream) { try await Dictionary(source.map { ($0, $0) }, uniquingKeysWith: { $0 + $1 }) }
             await #expect(throws: Fault.upstream) { try await Dictionary(grouping: source) { $0 } }
         }
 
