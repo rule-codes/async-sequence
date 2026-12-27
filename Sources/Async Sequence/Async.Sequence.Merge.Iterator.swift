@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence.Merge {
@@ -9,7 +8,7 @@
         public struct Iterator {
             let base: Async.Sequence.Merge<Element, Failure>
             var feed: Async.Sequence.Feed<Element, Failure>?
-            var taken: Async.Semaphore?
+            var taken: Async.Sequence.Demand?
 
             init(base: Async.Sequence.Merge<Element, Failure>) {
                 self.base = base

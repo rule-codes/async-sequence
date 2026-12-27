@@ -1,7 +1,6 @@
 #if !hasFeature(Embedded)
 
     import Async_Channel
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence {
@@ -34,7 +33,7 @@
             let receiver = ends.receiver.share()
             await withTaskGroup(of: Void.self) { group in
                 group.addTask { [base, transform] in
-                    let demand = Async.Semaphore(capacity: .one)
+                    let demand = Async.Sequence.Demand()
                     guard let error = await steps.forward(base, at: demand, { .arrived(await transform($0)) }) else { return }
                     steps.offer(.value(.failed(error), demand))
                 }

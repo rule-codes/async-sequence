@@ -1,13 +1,11 @@
 #if !hasFeature(Embedded)
 
     import Async_Publication
-    import Async_Semaphore
     import _Concurrency
 
     extension Async.Sequence {
         final class Newest<Value: Sendable> {
-            // SAFETY: the permit guards no state: it is the reader's request for one more element, for which the source's task waits.
-            let demand = Async.Semaphore(capacity: .one)
+            let demand = Async.Sequence.Demand()
             let arrival = Async.Publication<Value>()
             var value: Value?
 

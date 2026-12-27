@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence.Switch {
@@ -9,7 +8,7 @@
         public struct Iterator {
             let base: Async.Sequence.Switch<Base, Segment>
             var feed: Async.Sequence.Feed<Segment.Element, Base.Failure>?
-            var taken: Async.Semaphore?
+            var taken: Async.Sequence.Demand?
 
             init(base: Async.Sequence.Switch<Base, Segment>) {
                 self.base = base

@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence {
@@ -44,7 +43,7 @@
             _ source: Source
         ) -> @Sendable (Async.Sequence.Outlet<Element, Failure>) async -> Failure?
         where Source.Element == Element, Source.Failure == Failure {
-            { outlet in await outlet.forward(source, at: Async.Semaphore(capacity: .one)) { $0 } }
+            { outlet in await outlet.forward(source, at: Async.Sequence.Demand()) { $0 } }
         }
 
         func start() -> Async.Sequence.Feed<Element, Failure> {

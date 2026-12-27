@@ -9,12 +9,10 @@
             let add: @Sendable (inout Output?, Base.Element) async -> Bool
             let outlet: Async.Sequence.Outlet<Output, Base.Failure>
 
-            // SAFETY: the permit guards no state: it is the room for one output that the reader has not taken yet.
-            let room = Async.Semaphore(capacity: .one)
+            let room = Async.Sequence.Demand()
             // SAFETY: a call holds the one permit for its whole body, which keeps the calls whole and in their order across an await, which neither Mutex nor an actor, which is reentrant, can do.
             let turn = Async.Semaphore(capacity: .one)
-            // SAFETY: the permit guards no state: each one tells the timer that an output waits for its time.
-            let due = Async.Semaphore(capacity: .one)
+            let due = Async.Sequence.Demand()
 
             var held: Output?
             var deadline: Instant?
@@ -91,7 +89,7 @@
 
         private func give() async {
             guard let output = held.take() else { return }
-            do throws(Async.Semaphore.Error) { try await room.wait() } catch { return }
+            guard await room.granted() else { return }
             outlet.offer(.value(output, room))
         }
 

@@ -1,11 +1,10 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     import _Concurrency
 
     extension Async.Sequence.Switch {
         struct Turn {
-            let demand: Async.Semaphore
+            let demand: Async.Sequence.Demand
             let work: Task<Void, Never>
 
             init(
@@ -13,8 +12,7 @@
                 into outlet: Async.Sequence.Outlet<Segment.Element, Base.Failure>,
                 reporting steps: Async.Sequence.Outlet<Step, Never>
             ) {
-                // SAFETY: the permit guards no state: it is the reader's request for one more element, for which the segment's task waits.
-                let demand = Async.Semaphore(capacity: .one)
+                let demand = Async.Sequence.Demand()
                 self.demand = demand
                 self.work = Task {
                     let error = await outlet.forward(segment, at: demand) { $0 }

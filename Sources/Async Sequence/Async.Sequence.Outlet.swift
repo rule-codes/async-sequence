@@ -1,7 +1,6 @@
 #if !hasFeature(Embedded)
 
     import Async_Channel
-    import Async_Semaphore
     import _Concurrency
 
     extension Async.Sequence {
@@ -21,7 +20,7 @@
 
         func forward<Source: AsyncSequence & Sendable>(
             _ source: Source,
-            at demand: Async.Semaphore,
+            at demand: Async.Sequence.Demand,
             _ value: @Sendable (Source.Element) async -> Value
         ) async -> Source.Failure? {
             await source.drain(at: demand) { element in

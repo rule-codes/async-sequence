@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
 
-    import Async_Semaphore
     import _Concurrency
 
     extension Async.Sequence.Gather {
@@ -43,9 +42,9 @@
         }
 
         static func time(_ tray: Tray, by limit: Async.Sequence.Limit<Instant>) async {
-            do throws(Async.Semaphore.Error) { try await tray.due.wait() } catch { return }
+            guard await tray.due.granted() else { return }
             while true {
-                do throws(Async.Semaphore.Error) { try await tray.due.wait() } catch { return }
+                guard await tray.due.granted() else { return }
                 while let deadline = await tray.awaited() {
                     guard await limit.sleep(deadline) else { return }
                     await tray.ring()

@@ -1,7 +1,6 @@
 #if !hasFeature(Embedded)
 
     import Async_Publication
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence {
@@ -27,12 +26,12 @@
 
     extension Async.Sequence.Latest {
         func start(
-            _ demand: Async.Semaphore,
+            _ demand: Async.Sequence.Demand,
             _ arrival: Async.Publication<Other.Element>
         ) -> Async.Sequence.Feed<Base.Element, Base.Failure> {
             Async.Sequence.Feed { [base, other] outlet in
                 await outlet.join([
-                    { outlet in await outlet.forward(base, at: Async.Semaphore(capacity: .one)) { $0 } },
+                    { outlet in await outlet.forward(base, at: Async.Sequence.Demand()) { $0 } },
                     { outlet in
                         await other.drain(at: demand) { element in
                             arrival.publish(element)

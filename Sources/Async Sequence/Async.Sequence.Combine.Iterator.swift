@@ -1,7 +1,6 @@
 #if !hasFeature(Embedded)
 
     import Async_Publication
-    import Async_Semaphore
     public import _Concurrency
 
     extension Async.Sequence.Combine {
@@ -9,13 +8,12 @@
         // REASON: an operator's iterator is the AsyncIteratorProtocol half of the AsyncSequence it is nested in.
         public struct Iterator {
             let bases: (repeat Async.Sequence.Source<each Base, Failure>)
-            let cells: (repeat Async.Sequence.Newest<(each Base).Element>)
+            var cells: (repeat Async.Sequence.Newest<(each Base).Element>)?
             var feed: Async.Sequence.Feed<Void, Failure>?
-            var taken: Async.Semaphore?
+            var taken: Async.Sequence.Demand?
 
             init(bases: (repeat Async.Sequence.Source<each Base, Failure>)) {
                 self.bases = bases
-                self.cells = (repeat Async.Sequence.Newest(for: each bases))
             }
         }
     }
@@ -24,6 +22,8 @@
         public mutating func next(
             isolation actor: isolated (any Actor)? = #isolation
         ) async throws(Failure) -> (repeat (each Base).Element)? {
+            let cells = self.cells ?? (repeat Async.Sequence.Newest(for: each bases))
+            self.cells = cells
             let feed = self.feed ?? Async.Sequence.Feed(joining: repeat each bases, into: repeat each cells)
             self.feed = feed
             while true {
