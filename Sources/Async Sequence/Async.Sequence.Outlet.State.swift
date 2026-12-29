@@ -30,7 +30,7 @@
         }
 
         mutating func keep(_ signal: Async.Sequence.Signal<Value, Failure>) {
-            if kept == nil { kept = Deque(minimumCapacity: 4) }
+            if kept == nil { kept = Deque(minimumCapacity: .init(clamping: 4)) }
             kept?.push(signal, to: .back)
             held += 1
         }
