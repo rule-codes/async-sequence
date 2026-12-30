@@ -40,4 +40,6 @@
         }
     }
 
+    extension Async.Sequence.Buffer: Swift.Equatable where Base: Swift.Equatable {}
+    extension Async.Sequence.Buffer: Swift.Hashable where Base: Swift.Hashable {}
 #endif

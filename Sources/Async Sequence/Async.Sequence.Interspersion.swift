@@ -28,3 +28,6 @@ extension Async.Sequence.Interspersion: AsyncSequence {
         Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator(), separator: separator))
     }
 }
+
+extension Async.Sequence.Interspersion: Swift.Equatable where Base: Swift.Equatable, Separator: Swift.Equatable {}
+extension Async.Sequence.Interspersion: Swift.Hashable where Base: Swift.Hashable, Separator: Swift.Hashable {}

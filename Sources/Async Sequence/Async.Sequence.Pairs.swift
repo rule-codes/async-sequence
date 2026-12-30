@@ -23,3 +23,6 @@ extension Async.Sequence.Pairs: AsyncSequence {
         Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator()))
     }
 }
+
+extension Async.Sequence.Pairs: Swift.Equatable where Base: Swift.Equatable {}
+extension Async.Sequence.Pairs: Swift.Hashable where Base: Swift.Hashable {}

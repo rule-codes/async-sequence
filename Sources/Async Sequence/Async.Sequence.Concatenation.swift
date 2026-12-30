@@ -28,3 +28,6 @@ extension Async.Sequence.Concatenation: AsyncSequence {
         Iterator(first: first.makeAsyncIterator(), second: second.makeAsyncIterator())
     }
 }
+
+extension Async.Sequence.Concatenation: Swift.Equatable where First: Swift.Equatable, Second: Swift.Equatable {}
+extension Async.Sequence.Concatenation: Swift.Hashable where First: Swift.Hashable, Second: Swift.Hashable {}

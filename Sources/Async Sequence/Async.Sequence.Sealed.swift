@@ -30,3 +30,7 @@ extension Async.Sequence.Sealed: AsyncIteratorProtocol {
         return nil
     }
 }
+
+extension Async.Sequence.Sealed: Swift.Sendable where Iterator: Swift.Sendable {}
+extension Async.Sequence.Sealed: Swift.Equatable where Iterator: Swift.Equatable {}
+extension Async.Sequence.Sealed: Swift.Hashable where Iterator: Swift.Hashable {}

@@ -46,4 +46,6 @@
         }
     }
 
+    extension Async.Sequence.Latest: Swift.Equatable where Base: Swift.Equatable, Other: Swift.Equatable {}
+    extension Async.Sequence.Latest: Swift.Hashable where Base: Swift.Hashable, Other: Swift.Hashable {}
 #endif

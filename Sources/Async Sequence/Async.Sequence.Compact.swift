@@ -24,3 +24,6 @@ extension Async.Sequence.Compact: AsyncSequence {
         Async.Sequence.Sealed(Iterator(iterator: base.makeAsyncIterator()))
     }
 }
+
+extension Async.Sequence.Compact: Swift.Equatable where Base: Swift.Equatable, Wrapped: Swift.Equatable {}
+extension Async.Sequence.Compact: Swift.Hashable where Base: Swift.Hashable, Wrapped: Swift.Hashable {}

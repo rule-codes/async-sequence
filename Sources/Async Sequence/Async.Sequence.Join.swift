@@ -24,3 +24,6 @@ extension Async.Sequence.Join: AsyncSequence {
         Iterator(iterator: base.makeAsyncIterator())
     }
 }
+
+extension Async.Sequence.Join: Swift.Equatable where Base: Swift.Equatable {}
+extension Async.Sequence.Join: Swift.Hashable where Base: Swift.Hashable {}

@@ -36,3 +36,6 @@ extension Async.Sequence.Distinct where Base.Element: Equatable {
         Consecutive(base: base, areEqual: .sync { $0 == $1 })
     }
 }
+
+extension Async.Sequence.Distinct: Swift.Equatable where Base: Swift.Equatable {}
+extension Async.Sequence.Distinct: Swift.Hashable where Base: Swift.Hashable {}

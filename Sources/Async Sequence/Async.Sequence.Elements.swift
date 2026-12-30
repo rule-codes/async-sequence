@@ -23,3 +23,6 @@ extension Async.Sequence.Elements: AsyncSequence {
         Iterator(iterator: base.makeIterator())
     }
 }
+
+extension Async.Sequence.Elements: Swift.Equatable where Base: Swift.Equatable {}
+extension Async.Sequence.Elements: Swift.Hashable where Base: Swift.Hashable {}

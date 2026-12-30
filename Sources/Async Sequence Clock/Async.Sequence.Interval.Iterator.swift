@@ -32,4 +32,7 @@
             return beat
         }
     }
+
+    extension Async.Sequence.Interval.Iterator: Swift.Sendable where Timer: Swift.Sendable {}
+    extension Async.Sequence.Interval.Iterator: Swift.Equatable where Timer: Swift.Equatable {}
 #endif

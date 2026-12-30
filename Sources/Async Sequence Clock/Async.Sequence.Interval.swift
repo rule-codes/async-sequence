@@ -37,4 +37,6 @@
             Async.Sequence.Sealed(Iterator(base: self))
         }
     }
+
+    extension Async.Sequence.Interval: Swift.Equatable where Timer: Swift.Equatable {}
 #endif

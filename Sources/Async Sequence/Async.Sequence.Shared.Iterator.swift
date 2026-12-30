@@ -34,4 +34,5 @@
         }
     }
 
+    extension Async.Sequence.Shared.Iterator: Swift.Sendable where Base: Swift.Sendable {}
 #endif
