@@ -27,6 +27,16 @@ extension Async.Sequence.Witness {
     }
 }
 
+extension Async.Sequence.Witness where Element: Swift.Sendable {
+    @inlinable
+    public init(_ elements: [Element]) {
+        self.init {
+            var rest = elements[...]
+            return Iterator { () async throws(Failure) -> Element? in rest.popFirst() }
+        }
+    }
+}
+
 extension Async.Sequence.Witness: AsyncSequence {
     @inlinable
     public func makeAsyncIterator() -> Iterator { start() }

@@ -81,4 +81,24 @@ struct `Async.Sequence.Witness Tests` {
         let outcomes = await [first, second]
         #expect(outcomes.allSatisfy { $0.values == [1, 2, 3] && $0.failures.isEmpty })
     }
+
+    @Test(arguments: [[], [1], [1, 2, 3]])
+    func `An array gives its elements in order, to each reading from the first`(elements: [Int]) async {
+        let witness = Async.Sequence.Witness<Int, Refusal>(elements)
+        let first = await Outcome<Int, Refusal>(witness)
+        let second = await Outcome<Int, Refusal>(witness)
+        #expect(first.values == elements && second.values == elements)
+        #expect(first.failures.isEmpty && second.failures.isEmpty && first.late == 0)
+    }
+
+    @Test
+    func `A cancelled reader of an array still gets every element, not an early end`() async {
+        let witness = Async.Sequence.Witness<Int, Refusal>([1, 2, 3])
+        let values = await withTaskGroup(of: [Int].self) { group in
+            group.cancelAll()
+            group.addTask { await Outcome<Int, Refusal>(witness).values }
+            return await group.next()
+        }
+        #expect(values == [1, 2, 3])
+    }
 }
