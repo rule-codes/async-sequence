@@ -19,6 +19,8 @@
         func makeAsyncIterator() -> Iterator { Iterator() }
     }
 
+    private let numbers = [1, 2, 3]
+
     extension Allocations {
         @Test
         func `Async.Sequence.Witness is made`() {
@@ -27,6 +29,9 @@
             }
             Self.record("Async.Sequence.Witness.init(_:transform:)", expected: 1) {
                 Benchmark.consume(Async.Sequence.Witness<Int, Never>(Ticks(), transform: { $0 }))
+            }
+            Self.record("Async.Sequence.Witness.init(_: [Element])", expected: 0) {
+                Benchmark.consume(Async.Sequence.Witness<Int, Never>(numbers))
             }
             Self.record("Async.Sequence.Witness.Iterator.init(_:)", expected: 0) {
                 Benchmark.consume(Async.Sequence.Witness<Int, Never>.Iterator { () async -> Int? in nil })
