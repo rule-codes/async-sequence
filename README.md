@@ -1,6 +1,6 @@
 # async-sequence
 
-Use this package when you transform an AsyncSequence with map, filter, compactMap or flatMap and the closures must run in the caller's isolation, for example on the MainActor.
+Use this package when you transform an AsyncSequence with map, filter, compactMap or flatMap and the closures must run in the caller's isolation, for example on the MainActor. It also gives `Async.Sequence.Witness`, one type for any async sequence that keeps the type of its failure, made from a closure that gives a fresh iterator or from another AsyncSequence.
 
 Class: atom.
 
@@ -122,6 +122,8 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 - `Async.Sequence.Transduction` (struct)
 - `Async.Sequence.Transduction.Element` (typealias)
 - `Async.Sequence.Transduction.Iterator` (struct)
+- `Async.Sequence.Witness` (struct)
+- `Async.Sequence.Witness.Iterator` (struct)
 - `Async.Sequence.Zip` (struct)
 - `Async.Sequence.Zip.Element` (typealias)
 - `Async.Sequence.Zip.Iterator` (struct)

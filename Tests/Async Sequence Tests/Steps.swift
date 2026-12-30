@@ -43,3 +43,6 @@ extension Steps {
         Iterator(steps: steps.makeIterator(), endless: endless)
     }
 }
+
+extension Steps: Swift.Sendable where Element: Swift.Sendable {}
+extension Steps.Step: Swift.Sendable where Element: Swift.Sendable {}
