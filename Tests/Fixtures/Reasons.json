@@ -15,87 +15,87 @@
   },
   {
     "place": "Sources/Async Sequence Clock/Async.Sequence.Interval.Iterator.swift next index",
-    "digest": "49fdc8f0033322bd-03298df7e942701f",
+    "digest": "0067aac44240db3c-3d637d778b496d79",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, and it has no way to ask whether an instant has a value that far on. The instant of the next beat must exist on the clock. An exit test holds the last beat of a clock and the one after it.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence Clock/Async.Sequence.Interval.Iterator.swift next call",
-    "digest": "35347730840aa887-03298df7e942701f",
+    "digest": "c1fca6de7269b876-3d637d778b496d79",
     "claim": "precondition",
     "reason": "missed(from:to:) carries the conditions that InstantProtocol and DurationProtocol fix for it, and no other: next() calls it only while the beat is before now, and init gave no interval for a duration of zero or less.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence Clock/Async.Sequence.Interval.swift missed arithmetic",
-    "digest": "ae0231eacfaf37d6-dc44b90de1ce6fe6",
+    "digest": "ae0231eacfaf37d6-8c74ed0e7ed1e3be",
     "claim": "precondition",
     "reason": "DurationProtocol fixes *, which can neither throw nor return nothing. The product is at most the time from the beat to now, or one duration, both of which have a value: the count is that time over the duration, rounded down, and at least 1. A test holds a count that no Int can hold.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence Clock/Async.Sequence.Interval.swift missed arithmetic",
-    "digest": "ba3a4d94176e6283-dc44b90de1ce6fe6",
+    "digest": "ba3a4d94176e6283-8c74ed0e7ed1e3be",
     "claim": "precondition",
     "reason": "InstantProtocol fixes duration(to:) and DurationProtocol fixes /, which can neither throw nor return nothing. The divisor is above zero, for init gives no interval for any other duration; next() hands over a beat that is before now.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence Operators/AsyncSequence.swift chunked index",
-    "digest": "cce30a68942e4c3f-3f12be207ae89dc3",
+    "digest": "7a5f01cf646a2dbc-97c007faf5457100",
     "claim": "safe",
     "reason": "The chunk is one that Async.Sequence.Chunk.Iterator.next(isolation:) gave, and it gives no empty one: in the case `.neighbours` it returns `pending` only after `pending.last` was an element, and at the end it returns nil when `pending.isEmpty`.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence Operators/AsyncSequence.swift chunked index",
-    "digest": "c11a047c6505f608-3f12be207ae89dc3",
+    "digest": "ef0fd54b1369e2cc-97c007faf5457100",
     "claim": "safe",
     "reason": "The chunk is one that Async.Sequence.Chunk.Iterator.next(isolation:) gave, and it gives no empty one: in the case `.neighbours` it returns `pending` only after `pending.last` was an element, and at the end it returns nil when `pending.isEmpty`.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Feed.swift join arithmetic",
-    "digest": "31365c9dbbbb18b2-65df4bb050c11f1a",
+    "digest": "7b02718a631129f6-17ec78348aafa11d",
     "claim": "safe",
     "reason": "`left` starts at the number of sources: Feed.init(joining:into:expecting:) counts them with tally(_:), once per element of the pack, and then calls this once per element of the same pack, so it goes down to 0 and not below.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Limit.swift deadline index",
-    "digest": "789a5f0272b697e7-be861136bfcaba09",
+    "digest": "789a5f0272b697e7-0d90d7da183163f7",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, and it has no way to ask whether an instant has a value that far on. The clock must have an instant at the end of the pause or stretch. An exit test holds the last one and the one after it.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Limit.swift sleep unseen",
-    "digest": "9eb0645f4f4ff7a9-e4d3fbe504d16b11",
+    "digest": "9eb0645f4f4ff7a9-402709d5772e4e77",
     "claim": "safe",
     "reason": "Clock.sleep(until:tolerance:) of the standard library takes every deadline and tolerance, one in the past too, and throws what goes wrong, which `catch` turns into false. The deadline is one that `deadline` made of an instant of the same clock.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Outlet.State.swift take arithmetic",
-    "digest": "7319e98e514c95cb-9952dc39cb6de432",
+    "digest": "6b38f354adc7d6e1-cdfc6477153692b3",
     "claim": "safe",
     "reason": "`held` is the number of signals in `kept`: keep(_:) adds one signal and one to `held`, this takes one of each, only after `kept?.take(from: .front)` gave a signal, and Outlet.close() empties both under the lock. So `held` is at least 1 here.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Outlet.swift answer unseen",
-    "digest": "1b3db50200e0bdd5-9d178bb88c7c52e9",
+    "digest": "59bd44b4a1142bb9-d2aa5955cfc170aa",
     "claim": "safe",
     "reason": "A continuation takes every value and must be resumed once. next() stores a reader only when it does not answer it itself, and settle, close, offer and the cancellation each take it out of the state with `state.reader.take()` under the lock, so one of them alone has it.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Permit.swift answer unseen",
-    "digest": "4ebb5a0d18dd0d0d-6e8d1816173b5577",
+    "digest": "4ebb5a0d18dd0d0d-8f83da38c982af29",
     "claim": "safe",
     "reason": "A continuation takes every value and must be resumed once. granted() stores a waiter only when it does not answer it itself, and signal() and release(to:) each take a waiter out of the state under the lock before they answer it, so one of them alone has it.",
-    "writer": 10008
+    "writer": 11705
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Gather.Tray.swift Async.Sequence.Gather.Tray unchecked Sendable",
@@ -106,9 +106,9 @@
   },
   {
     "place": "Sources/Async Sequence/Async.Sequence.Gather.Tray.swift take call",
-    "digest": "276a93143f2221ff-ab700f0b6304e0be",
+    "digest": "089a205280d0bb5c-2ec9a2a6977a188b",
     "claim": "precondition",
     "reason": "This takes over the condition of Limit.deadline, which is the one InstantProtocol fixes for advanced(by:): the clock must have an instant at the end of the pause or stretch. An exit test holds the last one and the one after it.",
-    "writer": 10008
+    "writer": 11705
   }
 ]
