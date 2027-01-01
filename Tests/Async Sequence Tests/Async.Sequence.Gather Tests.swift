@@ -4,7 +4,7 @@
     import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite
+    @Suite(.hang)
     struct `Async.Sequence.Gather Tests` {
         var base = Driven<Int>()
         let clock = Alarm()

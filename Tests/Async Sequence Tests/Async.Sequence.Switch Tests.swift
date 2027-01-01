@@ -1,8 +1,9 @@
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
-@Suite
+@Suite(.hang)
 struct `Async.Sequence.Switch Tests` {
     @Test
     func `A new element cancels the sequence of the one before, and its cancellation is no error`() async throws {

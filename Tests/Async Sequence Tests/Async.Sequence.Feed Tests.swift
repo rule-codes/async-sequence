@@ -1,9 +1,10 @@
 import Async_Broadcast
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
-@Suite
+@Suite(.hang)
 struct `Async.Sequence.Feed Tests` {
     @Test(arguments: Junction.allCases, [true, false])
     func `A source that fails while all wait cancels the other and its error comes once`(junction: Junction, isFirst: Bool) async {
