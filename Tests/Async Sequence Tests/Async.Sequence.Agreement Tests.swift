@@ -1,13 +1,14 @@
 import Async_Sequence
 import Async_Sequence_Operators
 import Cardinal
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.Agreement Tests` {}
 
 extension `Async.Sequence.Agreement Tests` {
     @MainActor
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Each operator gives what an array gives, passes one failure on and then ends` {
         private static func runs(_ values: [Int], by belong: (Int, Int) -> Bool) -> [[Int]] {
             guard let first = values.first else { return [] }

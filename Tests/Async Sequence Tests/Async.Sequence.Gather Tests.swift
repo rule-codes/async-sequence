@@ -1,6 +1,7 @@
 #if Clock
     import Async_Sequence_Clock
     import Async_Sequence_Operators
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Suite
@@ -228,7 +229,7 @@
             await metronome.sleepers.idle()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `The pause runs also when the first element comes before the timer waits`() async throws {
             for _ in 0..<5_000 {
                 var iterator = Driven<Int>(.value(1)).debounced(for: .seconds(1), clock: Clock.Immediate()).makeAsyncIterator()

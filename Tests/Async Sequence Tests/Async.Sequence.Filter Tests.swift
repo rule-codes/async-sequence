@@ -1,12 +1,13 @@
 import Async
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.Filter Tests` {}
 
 extension `Async.Sequence.Filter Tests` {
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Async filters preserve matching values and caller isolation` {
 
         @Test

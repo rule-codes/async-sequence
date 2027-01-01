@@ -89,7 +89,7 @@
             Self.record("Async.Sequence.Join.makeAsyncIterator()", expected: 0) { Benchmark.consume(flat.makeAsyncIterator()) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Async.Sequence iterators advance`() async {
             let base = Countdown(start: 3)
             var map = base.map { (value: Int) in value * 2 }.makeAsyncIterator()

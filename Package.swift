@@ -30,6 +30,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
         .package(url: "https://github.com/rule-codes/storage", branch: "main", traits: ["Memory"]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -80,6 +81,7 @@ let package = Package(
                 .target(name: "Async Sequence"),
                 .target(name: "Async Sequence Clock"),
                 .target(name: "Async Sequence Operators"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Async Sequence Tests"
         ),

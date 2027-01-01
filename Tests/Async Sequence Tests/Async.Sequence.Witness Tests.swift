@@ -1,7 +1,8 @@
 import Async_Sequence
+import Standard_Library_Extensions_Test_Support
 import Testing
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Async.Sequence.Witness Tests` {
     enum Refusal: Swift.Error, Equatable {
         case wrapped(Fault)

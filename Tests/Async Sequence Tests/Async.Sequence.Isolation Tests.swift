@@ -1,6 +1,7 @@
 import Async
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -15,7 +16,7 @@ import Testing
 enum `Async.Sequence.Isolation Tests` {}
 
 extension `Async.Sequence.Isolation Tests` {
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Async sequence operators preserve concrete types and caller isolation` {
 
         @Test
@@ -66,7 +67,7 @@ extension `Async.Sequence.Isolation Tests` {
             let source = Produce([1, 2, 3])
 
             let mapped: Async.Sequence.Map<Produce<Int>, String> = source.map { value -> String in
-                do { try await Task.sleep(for: .microseconds(1)) } catch {}
+                await Task.yield()
                 return "\(value)"
             }
 
@@ -83,7 +84,7 @@ extension `Async.Sequence.Isolation Tests` {
             let source = Produce([1, 2, 3, 4, 5])
 
             let filtered: Async.Sequence.Filter<Produce<Int>> = source.filter { value -> Bool in
-                do { try await Task.sleep(for: .microseconds(1)) } catch {}
+                await Task.yield()
                 return value > 3
             }
 

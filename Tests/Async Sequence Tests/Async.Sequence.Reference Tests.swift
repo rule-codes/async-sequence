@@ -1,5 +1,6 @@
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.Reference Tests` {}
@@ -14,7 +15,7 @@ extension `Async.Sequence.Reference Tests` {
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Every operator runs on the main actor with a value that is not Sendable` {
         private let source = Steps([1, 1, 2, 3].map(Reference.init))
         private let end = Reference(0)

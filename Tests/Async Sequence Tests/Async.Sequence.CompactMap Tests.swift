@@ -1,12 +1,13 @@
 import Async
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.CompactMap Tests` {}
 
 extension `Async.Sequence.CompactMap Tests` {
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Async compact maps preserve transformed values and caller isolation` {
 
         private static func number(in text: String) async -> Int? { Int(text) }

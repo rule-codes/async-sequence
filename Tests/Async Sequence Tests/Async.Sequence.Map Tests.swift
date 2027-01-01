@@ -1,12 +1,13 @@
 import Async
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.Map Tests` {}
 
 extension `Async.Sequence.Map Tests` {
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Async maps transform values while preserving caller isolation` {
 
         @Test

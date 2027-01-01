@@ -1,8 +1,9 @@
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Async.Sequence.Sample Tests` {
     @Test
     func `Each trigger gives the newest element, again when no other came, and nothing before the first`() async {

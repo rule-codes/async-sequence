@@ -1,6 +1,7 @@
 import Async_Sequence
 import Async_Sequence_Operators
 import Either
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.Failure Tests` {}
@@ -29,7 +30,7 @@ extension `Async.Sequence.Failure Tests` {
         Produce([try half(value), value])
     }
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `A sequence whose type is hidden keeps its failure type` {
         @Test
         func `The error of the hidden source comes out after its elements`() async {
@@ -45,7 +46,7 @@ extension `Async.Sequence.Failure Tests` {
         }
     }
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `A closure's error is in the failure type and ends the sequence` {
         @Test
         func `Over a source that cannot fail it is the closure's own error`() async {

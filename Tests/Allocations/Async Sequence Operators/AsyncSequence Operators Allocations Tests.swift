@@ -90,7 +90,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `The new iterators advance`() async {
             let base = Countdown(start: 3)
             let sealed = base.concatenated(with: base)

@@ -1,8 +1,10 @@
 internal import Async_Sequence
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 #if Clock
     internal import Async_Sequence_Clock
+    internal import Clock_Concurrency
 
     extension AsyncSequence {
         fileprivate func debounced<Timer: Clock.`Protocol`>(for pause: Timer.Duration, clock: Timer) -> Mine<Element> { Mine() }
@@ -32,7 +34,7 @@ extension Set {
 
 @Suite
 struct `Async.Sequence.Coexistence Tests` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a user's own helpers are not ambiguous`() async throws {
         let optionals = AsyncStream<Int?> { $0.finish() }
         let plain = AsyncStream<Int> { $0.finish() }
@@ -50,8 +52,8 @@ struct `Async.Sequence.Coexistence Tests` {
         @Test
         func `a user's own helpers over a clock are not ambiguous`() {
             let plain = AsyncStream<Int> { $0.finish() }
-            let debounced = plain.debounced(for: .seconds(1), clock: ContinuousClock())
-            let chunked = plain.chunked(for: .seconds(1), clock: ContinuousClock())
+            let debounced = plain.debounced(for: .seconds(1), clock: Clock.Test())
+            let chunked = plain.chunked(for: .seconds(1), clock: Clock.Test())
             #expect(type(of: debounced) == Mine<Int>.self)
             #expect(type(of: chunked) == Mine<[Int]>.self)
         }

@@ -1,5 +1,6 @@
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.Collection Tests` {}
@@ -7,7 +8,7 @@ enum `Async.Sequence.Collection Tests` {}
 extension `Async.Sequence.Collection Tests` {
     typealias Fault = Steps<Int>.Fault
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `A collection takes every element or the failure` {
         private let values = [3, 1, 4, 1, 5]
 

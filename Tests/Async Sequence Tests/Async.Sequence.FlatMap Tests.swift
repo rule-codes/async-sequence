@@ -1,12 +1,13 @@
 import Async
 import Async_Sequence
 import Async_Sequence_Operators
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Async.Sequence.FlatMap Tests` {}
 
 extension `Async.Sequence.FlatMap Tests` {
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Async flat maps preserve segment order and caller isolation` {
 
         private static func pair(of value: Int) async -> Produce<Int> { Produce([value, value * 10]) }
