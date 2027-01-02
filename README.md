@@ -1,6 +1,6 @@
 # async-sequence
 
-Use this package when you transform an AsyncSequence with map, filter, compactMap or flatMap and the closures must run in the caller's isolation, for example on the MainActor. It also gives `Async.Sequence.Witness`, one type for any async sequence that keeps the type of its failure, made from a closure that gives a fresh iterator or from another AsyncSequence.
+Use this package when you transform an AsyncSequence with map, filter, compactMap or flatMap and the closures must run in the caller's isolation, for example on the MainActor.
 
 Class: atom.
 
@@ -138,4 +138,4 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 
 ## Left out
 
-- Waiting for a source that ignores its cancellation. An operator that runs its sources in tasks (merge, zip, combine, latest, sample, switch, debounce, throttle, chunks by signal or time, buffer, shared) returns at once when its reader is cancelled, when one source fails, and when the end of one source ends the whole. A cancelled reader gets `nil`, never an error. The sources still running are cancelled and not awaited, so a source may still be stopping when the reader has returned. A source that ignores its cancellation keeps its own task, and the sequences the operator was made from, until it returns by itself; what it gives or throws after that is dropped.
+- Waiting for a source that ignores its cancellation: An operator that runs its sources in tasks (merge, zip, combine, latest, sample, switch, debounce, throttle, chunks by signal or time, buffer, shared) returns at once when its reader is cancelled (with `nil`, never an error), when one source fails or when the end of one source ends the whole; the other sources are cancelled and not awaited, and one that ignores its cancellation keeps its task and the sequences the operator was made from until it returns by itself, and what it then gives or throws is dropped.
